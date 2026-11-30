@@ -456,4 +456,124 @@
     });
   })();
 
+  /* ===================== ПОИСК НОМЕРОВ (→ модуль TravelLine) ===================== */
+  document.querySelectorAll('[data-tls]').forEach(function (f) {
+    var P = {};
+    try { P = JSON.parse(f.getAttribute('data-p')) || {}; } catch (e) { /* параметры по умолчанию */ }
+    var DAY = 864e5;
+    var MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    var WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    var inp = f.querySelector('[data-in]'), outp = f.querySelector('[data-out]');
+    var hN = f.querySelector('[data-nights]'), hA = f.querySelector('[data-adults]'), hC = f.querySelector('[data-children]');
+    var gbtn = f.querySelector('.tls__gbtn'), pop = f.querySelector('.tls__pop'), agesBox = f.querySelector('[data-ages]');
+    var st = { adults: +hA.value || 2, kids: [] };
+
+    function parse(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
+    function iso(t) { return new Date(t).toISOString().slice(0, 10); }
+    function label(t) { var d = new Date(t); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ', ' + WD[d.getUTCDay()]; }
+    function plural(n, a, b, c) { var n10 = n % 10, n100 = n % 100; return n + ' ' + (n10 === 1 && n100 !== 11 ? a : (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20) ? b : c)); }
+    function show(k, v) { var el = f.querySelector('[data-show="' + k + '"]'); if (el) el.textContent = v; }
+
+    function syncDates(changed) {
+      var a = parse(inp.value), b = parse(outp.value), min = parse(inp.min);
+      if (isNaN(a) || a < min) a = min;
+      var keep = +hN.value || 1;
+      if (isNaN(b) || b <= a) b = changed === 'out' ? a + DAY : a + keep * DAY;
+      inp.value = iso(a); outp.value = iso(b); outp.min = iso(a + DAY);
+      var n = Math.round((b - a) / DAY);
+      hN.value = n;
+      show('in', label(a)); show('out', label(b)); show('nights', plural(n, 'ночь', 'ночи', 'ночей'));
+    }
+    inp.addEventListener('change', function () { syncDates('in'); });
+    outp.addEventListener('change', function () { syncDates('out'); });
+    // Клик по любому месту поля открывает календарь браузера
+    [inp, outp].forEach(function (el) {
+      el.closest('.tls__f').addEventListener('click', function (e) {
+        if (e.target !== el && typeof el.showPicker === 'function') { e.preventDefault(); try { el.showPicker(); } catch (er) { el.focus(); } }
+      });
+      el.addEventListener('click', function () { if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (er) { /* уже открыт */ } } });
+    });
+
+    function ageSelect(i) {
+      var s = document.createElement('select');
+      s.setAttribute('aria-label', 'Возраст ' + (i + 1) + '-го ребёнка');
+      s.innerHTML = '<option value="">Возраст</option>' + Array.apply(null, Array(12)).map(function (_, a) {
+        return '<option value="' + a + '">' + (a === 0 ? 'до 1 года' : plural(a, 'год', 'года', 'лет')) + '</option>';
+      }).join('');
+      if (st.kids[i] !== null && st.kids[i] !== undefined) s.value = st.kids[i];
+      s.addEventListener('change', function () { st.kids[i] = s.value === '' ? null : +s.value; s.classList.remove('is-err'); syncGuests(); });
+      var w = document.createElement('label');
+      w.className = 'tls__age';
+      w.innerHTML = '<span>' + (i + 1) + '-й ребёнок</span>';
+      w.appendChild(s);
+      return w;
+    }
+    function syncGuests(rebuild) {
+      f.querySelector('[data-count="adults"]').textContent = st.adults;
+      f.querySelector('[data-count="kids"]').textContent = st.kids.length;
+      f.querySelector('[data-step="adults"][data-d="-1"]').disabled = st.adults <= 1;
+      f.querySelector('[data-step="adults"][data-d="1"]').disabled = st.adults >= 9;
+      f.querySelector('[data-step="kids"][data-d="-1"]').disabled = st.kids.length <= 0;
+      f.querySelector('[data-step="kids"][data-d="1"]').disabled = st.kids.length >= 8;
+      if (rebuild) {
+        agesBox.innerHTML = '';
+        st.kids.forEach(function (_, i) { agesBox.appendChild(ageSelect(i)); });
+        agesBox.hidden = !st.kids.length;
+      }
+      hA.value = st.adults;
+      var ages = st.kids.filter(function (a) { return a !== null; });
+      hC.value = ages.join(';');
+      hC.disabled = !st.kids.length;
+      show('guests', plural(st.adults, 'взрослый', 'взрослых', 'взрослых') + (st.kids.length ? ', ' + plural(st.kids.length, 'ребёнок', 'ребёнка', 'детей') : ''));
+    }
+    function missingAge() {
+      var bad = null;
+      agesBox.querySelectorAll('select').forEach(function (s) { if (s.value === '') { s.classList.add('is-err'); bad = bad || s; } });
+      return bad;
+    }
+    function openPop(on) {
+      if (on === !pop.hidden) return;
+      if (!on && missingAge()) { agesBox.querySelector('select.is-err').focus(); return; }
+      pop.hidden = !on;
+      gbtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      f.classList.toggle('is-open', on);
+      if (!on) gbtn.focus({ preventScroll: true });
+      if (on && pop.getBoundingClientRect().bottom > window.innerHeight) pop.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    }
+    gbtn.addEventListener('click', function () { openPop(pop.hidden); });
+    f.querySelector('.tls__done').addEventListener('click', function () { openPop(false); });
+    pop.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-step]');
+      if (!b || b.disabled) return;
+      var d = +b.getAttribute('data-d');
+      if (b.getAttribute('data-step') === 'adults') st.adults = Math.max(1, Math.min(9, st.adults + d));
+      else if (d > 0 && st.kids.length < 8) st.kids.push(null);
+      else if (d < 0) st.kids.pop();
+      syncGuests(b.getAttribute('data-step') === 'kids');
+      if (d > 0 && b.getAttribute('data-step') === 'kids') { var ss = agesBox.querySelectorAll('select'); ss[ss.length - 1].focus(); }
+    });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.tls__f--g')) openPop(false); });
+    f.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); openPop(false); } });
+
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (missingAge()) { openPop(true); agesBox.querySelector('select.is-err').focus(); return; }
+      syncDates();
+      var q = new URLSearchParams();
+      q.set(P.date || 'date', inp.value);
+      q.set(P.nights || 'nights', hN.value);
+      q.set(P.adults || 'adults', hA.value);
+      if (st.kids.length) q.set(P.children || 'children-age', hC.value);
+      reachGoal(f.getAttribute('data-goal-submit') || 'ny_search', { date: inp.value, nights: +hN.value, adults: st.adults, children: st.kids.length });
+      // «;» в возрастах детей оставляем как есть — так передаёт и виджет TravelLine
+      var url = f.action + (f.action.indexOf('?') === -1 ? '?' : '&') + q.toString().replace(/%3B/g, ';');
+      window.location.href = url;
+    });
+
+    var now = new Date();
+    inp.min = iso(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    syncDates();
+    syncGuests(true);
+  });
+
 })();

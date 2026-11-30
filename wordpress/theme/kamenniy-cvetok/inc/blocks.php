@@ -44,7 +44,7 @@ add_action('init', function () {
 
 	register_block_type('kc/tl-form', $common + [
 		'title'           => 'Форма TravelLine',
-		'description'     => 'Модуль бронирования TravelLine: строка поиска (даты, гости, «Найти номер») или форма бронирования целиком.',
+		'description'     => 'Строка поиска в стиле сайта (даты, гости, «Найти номер») — ведёт в модуль TravelLine; или модуль бронирования TravelLine целиком.',
 		'icon'            => 'search',
 		'attributes'      => ['mode' => ['type' => 'string', 'default' => 'search']],
 		'render_callback' => fn($a) => kc_tl_block((array) $a),
@@ -121,22 +121,122 @@ function kc_afisha_block(): string {
  * тот же код установки, что на kamenniy-cvetok.ru; код интеграции — в настройках «Бронирование».
  */
 function kc_tl_block(array $a): string {
-	$mode = ($a['mode'] ?? 'search') === 'booking' ? 'booking' : 'search';
+	$mode = in_array($a['mode'] ?? '', ['booking', 'search-tl'], true) ? $a['mode'] : 'search';
+	$ctx = trim((string) kc('tl_context'));
+	if ($mode === 'search') {
+		// Своя форма: на сайте и в редакторе одна и та же разметка
+		if (!kc_is_rest() && $ctx !== '') $GLOBALS['kc_tl_embeds']['context'] = true;
+		return '<!--kc-raw-->' . kc_tl_search_form() . '<!--/kc-raw-->';
+	}
 	if (kc_is_rest()) {
-		if (trim((string) kc('tl_context')) === '') {
+		if ($ctx === '') {
 			return '<div class="kc-ph"><b>Форма TravelLine</b><br>Не указан код интеграции: Внешний вид → Настроить → «Бронирование, акция, заявки». На сайте форма не выводится.</div>';
 		}
 		if ($mode === 'booking') {
 			return '<div class="kc-ph"><b>Форма бронирования TravelLine</b><br>Здесь на сайте откроется модуль бронирования целиком: номера, тарифы, цены и оплата.</div>';
 		}
-		return '<div class="kc-tlmock" aria-hidden="true"><span><small>Заезд</small>дата</span><span><small>Выезд</small>дата</span><span><small>Гости</small>2 взрослых</span><b>Найти номер</b></div>'
-			. '<p class="kc-tlmock__note">Форма поиска TravelLine — на сайте здесь будет живая форма с календарём и ценами.</p>';
+		return '<div class="kc-ph"><b>Строка поиска TravelLine (оригинальный вид)</b><br>На сайте здесь будет виджет TravelLine в его собственном оформлении.</div>';
 	}
-	if (trim((string) kc('tl_context')) === '') return '';
-	$GLOBALS['kc_tl_embeds'][$mode] = true;
-	$id = $mode === 'booking' ? 'tl-booking-form' : 'tl-search-form';
-	$cls = $mode === 'booking' ? '' : ' class="tl-container"';
+	if ($ctx === '') return '';
+	$embed = $mode === 'booking' ? 'booking' : 'search';
+	$GLOBALS['kc_tl_embeds'][$embed] = true;
+	$id = $embed === 'booking' ? 'tl-booking-form' : 'tl-search-form';
+	$cls = $embed === 'booking' ? '' : ' class="tl-container"';
 	return '<!--kc-raw--><div id="' . $id . '"' . $cls . '><noindex><a href="https://www.travelline.ru/products/tl-hotel/" rel="nofollow" target="_blank">TravelLine</a></noindex></div><!--/kc-raw-->';
+}
+
+/** Адрес, куда ведёт поиск: своя страница с модулем бронирования TravelLine, иначе — адрес модуля из настроек. */
+function kc_tl_booking_url(): string {
+	$page = get_page_by_path('booking');
+	if ($page && $page->post_status === 'publish' && has_block('kc/tl-form', $page)) return (string) get_permalink($page);
+	return (string) kc('bk_base');
+}
+
+/** «31 декабря, чт» */
+function kc_tl_date_label(string $ymd): string {
+	static $m = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+	static $w = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+	$t = strtotime($ymd . ' 12:00:00 UTC');
+	return (int) gmdate('j', $t) . ' ' . $m[(int) gmdate('n', $t) - 1] . ', ' . $w[(int) gmdate('w', $t)];
+}
+
+function kc_tl_plural(int $n, string $one, string $few, string $many): string {
+	$n10 = $n % 10; $n100 = $n % 100;
+	return $n . ' ' . ($n10 === 1 && $n100 !== 11 ? $one : ($n10 >= 2 && $n10 <= 4 && ($n100 < 10 || $n100 >= 20) ? $few : $many));
+}
+
+/**
+ * Строка поиска номеров в стиле сайта. Переходит в модуль бронирования TravelLine с теми же
+ * параметрами, что и их виджет: ?date=ГГГГ-ММ-ДД&nights=N&adults=N&children-age=5;7.
+ * Без JS форма тоже работает (уходят дата заезда, ночи и взрослые).
+ */
+function kc_tl_search_form(): string {
+	$today  = wp_date('Y-m-d');
+	$tour   = (string) kc('bk_tour_date');
+	$nights = max(1, min(30, (int) kc('bk_nights') ?: 1));
+	$adults = max(1, min(9, (int) kc('bk_adults') ?: 2));
+	$in     = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tour) && $tour >= $today ? $tour : $today;
+	$out    = gmdate('Y-m-d', strtotime($in . ' 12:00:00 UTC') + $nights * DAY_IN_SECONDS);
+	$p = [
+		'date'     => (string) kc('bk_p_date') ?: 'date',
+		'nights'   => (string) kc('bk_p_nights') ?: 'nights',
+		'adults'   => (string) kc('bk_p_adults') ?: 'adults',
+		'children' => (string) kc('bk_p_children') ?: 'children-age',
+	];
+	$min_out = gmdate('Y-m-d', strtotime($today . ' 12:00:00 UTC') + DAY_IN_SECONDS);
+	$cal = kc_icon('cal');
+	ob_start(); ?>
+<form class="tls" action="<?php echo esc_url(kc_tl_booking_url()); ?>" method="get" data-tls data-p="<?php echo esc_attr(wp_json_encode($p)); ?>" data-goal-submit="ny_search">
+	<div class="tls__head">
+		<p class="tls__title">Найдите свой номер</p>
+		<p class="tls__sub">Цены и свободные номера — онлайн, без посредников</p>
+	</div>
+	<label class="tls__f tls__f--in">
+		<span class="tls__lbl">Заезд</span>
+		<span class="tls__val" data-show="in"><?php echo esc_html(kc_tl_date_label($in)); ?></span>
+		<input class="tls__date" type="date" name="<?php echo esc_attr($p['date']); ?>" value="<?php echo esc_attr($in); ?>" min="<?php echo esc_attr($today); ?>" required data-in>
+		<?php echo $cal; // phpcs:ignore ?>
+	</label>
+	<label class="tls__f tls__f--out">
+		<span class="tls__lbl">Выезд <i data-show="nights"><?php echo esc_html(kc_tl_plural($nights, 'ночь', 'ночи', 'ночей')); ?></i></span>
+		<span class="tls__val" data-show="out"><?php echo esc_html(kc_tl_date_label($out)); ?></span>
+		<input class="tls__date" type="date" value="<?php echo esc_attr($out); ?>" min="<?php echo esc_attr($min_out); ?>" required data-out>
+		<?php echo $cal; // phpcs:ignore ?>
+	</label>
+	<input type="hidden" name="<?php echo esc_attr($p['nights']); ?>" value="<?php echo esc_attr((string) $nights); ?>" data-nights>
+	<input type="hidden" name="<?php echo esc_attr($p['adults']); ?>" value="<?php echo esc_attr((string) $adults); ?>" data-adults>
+	<input type="hidden" name="<?php echo esc_attr($p['children']); ?>" value="" disabled data-children>
+	<div class="tls__f tls__f--g">
+		<button type="button" class="tls__gbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="tls-guests">
+			<span class="tls__lbl">Гости</span>
+			<span class="tls__val" data-show="guests"><?php echo esc_html(kc_tl_plural($adults, 'взрослый', 'взрослых', 'взрослых')); ?></span>
+			<?php echo kc_icon('users'); // phpcs:ignore ?>
+		</button>
+		<div class="tls__pop" id="tls-guests" role="dialog" aria-label="Гости" hidden>
+			<div class="tls__row">
+				<span class="tls__rl">Взрослые</span>
+				<span class="tls__step">
+					<button type="button" data-step="adults" data-d="-1" aria-label="Меньше взрослых"></button>
+					<output data-count="adults"><?php echo (int) $adults; ?></output>
+					<button type="button" data-step="adults" data-d="1" aria-label="Больше взрослых" class="is-plus"></button>
+				</span>
+			</div>
+			<div class="tls__row">
+				<span class="tls__rl">Дети <small>до 12 лет</small></span>
+				<span class="tls__step">
+					<button type="button" data-step="kids" data-d="-1" aria-label="Меньше детей" disabled></button>
+					<output data-count="kids">0</output>
+					<button type="button" data-step="kids" data-d="1" aria-label="Больше детей" class="is-plus"></button>
+				</span>
+			</div>
+			<div class="tls__ages" data-ages></div>
+			<button type="button" class="btn btn--pine btn--sm btn--block tls__done">Готово</button>
+		</div>
+	</div>
+	<button type="submit" class="btn btn--gold btn--lg tls__go">Найти номер <?php echo kc_icon('arrow'); // phpcs:ignore ?></button>
+</form>
+<?php
+	return (string) ob_get_clean();
 }
 
 /** Загрузчик TravelLine — только на страницах, где есть форма. */

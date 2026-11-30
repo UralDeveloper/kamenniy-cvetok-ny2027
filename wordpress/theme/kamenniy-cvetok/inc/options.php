@@ -47,6 +47,7 @@ function kc_fields(): array {
 		'bk_p_date'   => ['text', 'Параметр URL: дата', 'date'],
 		'bk_p_nights' => ['text', 'Параметр URL: ночи', 'nights'],
 		'bk_p_adults' => ['text', 'Параметр URL: взрослые', 'adults'],
+		'bk_p_children' => ['text', 'Параметр URL: возраст детей (через «;»)', 'children-age'],
 		'bk_p_rate'   => ['text', 'Параметр URL: тариф', 'rate-plan'],
 		'bk_p_room'   => ['text', 'Параметр URL: категория номера', 'room-type'],
 		'lead_to'     => ['email', 'Куда присылать заявки с формы', '9151520kkc@gmail.com', 'Заявки также сохраняются в разделе «Заявки» админки.'],
@@ -80,7 +81,7 @@ function kc_fields(): array {
 	]];
 
 	/* ---------- Форма поиска TravelLine ---------- */
-	$s['search'] = ['title' => 'Поиск номеров (TravelLine)', 'block' => 'search', 'desc' => 'Форма TravelLine под первым экраном: даты заезда и выезда, гости, «Найти номер».', 'fields' => []];
+	$s['search'] = ['title' => 'Поиск номеров (TravelLine)', 'block' => 'search', 'desc' => 'Форма поиска под первым экраном: даты заезда и выезда, гости, «Найти номер» — ведёт в модуль бронирования TravelLine.', 'fields' => []];
 
 	/* ---------- Номера ---------- */
 	$s['rooms'] = ['title' => 'Номера', 'block' => 'admin-home', 'desc' => 'Карусель номеров. Сами номера (фото, описание, параметры) — в разделе «Номера» админки.', 'fields' => [

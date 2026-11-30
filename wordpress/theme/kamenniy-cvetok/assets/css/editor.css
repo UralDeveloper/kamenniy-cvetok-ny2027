@@ -111,9 +111,5 @@
 /* Разделы, которые на сайте сейчас скрыты (акция выключена, нет номеров/афиши), видны и в редакторе */
 .editor-styles-wrapper .is-root-container > .wp-block:not(.kc-sec) { max-width: 760px; margin-left: auto; margin-right: auto; padding-left: 20px; padding-right: 20px; }
 
-/* Форма TravelLine: в редакторе — макет строки поиска (живая форма работает только на сайте) */
-.kc-tlmock { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; font: 15px/1.3 var(--f-body); }
-.kc-tlmock span { flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid #d9dee3; border-radius: 6px; color: var(--ink); }
-.kc-tlmock small { font-size: 12px; color: var(--ink-3); }
-.kc-tlmock b { flex: 0 0 auto; display: grid; place-items: center; padding: 0 34px; border-radius: 6px; background: #2f7dc0; color: #fff; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
-.kc-tlmock__note { margin: 10px 0 0; font-size: 13px; color: var(--ink-3); }
+/* Строка поиска номеров: в редакторе — только просмотр (настройки дат и гостей — в «Бронировании») */
+.editor-styles-wrapper .tls { pointer-events: none; }

@@ -52,7 +52,8 @@
           el(C.PanelBody, { title: 'Форма' },
             el(C.SelectControl, {
               label: 'Что показать', value: a.mode, __nextHasNoMarginBottom: true,
-              options: [{ label: 'Строка поиска: даты, гости, «Найти номер»', value: 'search' }, { label: 'Форма бронирования целиком', value: 'booking' }],
+              options: [{ label: 'Строка поиска в стиле сайта', value: 'search' }, { label: 'Строка поиска TravelLine (их оформление)', value: 'search-tl' }, { label: 'Форма бронирования целиком', value: 'booking' }],
+              help: a.mode === 'search' ? 'Даты и гости уходят в модуль бронирования TravelLine — на страницу «Бронирование».' : undefined,
               onChange: function (v) { p.setAttributes({ mode: v }); }
             })),
           linkPanel('TravelLine', 'Код интеграции, адрес модуля и ID тарифов — в настройках «Бронирование, акция, заявки».', links.tl, 'Открыть настройки')),

@@ -700,13 +700,74 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .kc-landing > :not(section){max-width:760px;margin:48px auto;padding:0 20px;font-size:17px;line-height:1.6}
 .kc-landing > :not(section) img{max-width:100%;height:auto}
 
-/* Форма поиска TravelLine под первым экраном (модуль — iframe TravelLine) */
-.tl-search{background:var(--pine-950);padding:0 0 44px}
-.tl-search__card{min-height:102px;padding:12px 18px;border-radius:var(--r-lg);background:#fff;box-shadow:0 24px 48px -28px rgba(0,0,0,.7)}
-.tl-search__card .tl-container > noindex, .tl-search__card .tl-container > a{display:none}
-@media (max-width:640px){
-  .tl-search{padding:0 0 28px}
-  .tl-search__card{padding:8px 10px}
+/* Поиск номеров под первым экраном: своя форма → модуль бронирования TravelLine */
+.tl-search{position:relative;z-index:5;background:var(--pine-950);padding:0 0 56px}
+.tl-search__card{position:relative}
+.tl-search__card .tl-container{min-height:102px;padding:12px 18px;border-radius:var(--r-lg);background:#fff}
+.tl-search__card .tl-container > noindex,.tl-search__card .tl-container > a{display:none}
+.tls{position:relative;display:grid;grid-template-columns:minmax(210px,1.1fr) 1fr 1fr 1.15fr auto;align-items:stretch;gap:0;padding:10px;border-radius:var(--r-lg);background:var(--paper);border:1px solid rgba(230,200,135,.55);box-shadow:0 0 0 6px rgba(207,169,87,.08),0 30px 60px -30px rgba(0,0,0,.8)}
+.tls__head{display:flex;flex-direction:column;justify-content:center;padding:8px 22px 8px 16px}
+.tls__title{font-family:var(--f-display);font-size:28px;font-weight:600;line-height:1;color:var(--pine-900)}
+.tls__sub{margin-top:6px;font-size:13px;line-height:1.35;color:var(--ink-3)}
+.tls__f{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:76px;padding:12px 48px 12px 22px;border-radius:var(--r);cursor:pointer;transition:background-color .2s}
+.tls__f::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--line)}
+.tls__f:hover,.tls__f:focus-within,.tls.is-open .tls__f--g{background:var(--snow)}
+.tls__f:hover::before,.tls__f:focus-within::before,.tls__f:hover+.tls__f::before,.tls__f:focus-within+.tls__f::before{opacity:0}
+.tls__lbl{display:flex;align-items:baseline;gap:8px;font-size:12px;font-weight:600;line-height:1.2;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink)}
+.tls__lbl i{font-style:normal;font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--ink-3)}
+.tls__val{font-size:17px;font-weight:600;line-height:1.3;color:var(--pine-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tls__f > svg,.tls__gbtn > svg{position:absolute;right:18px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--gold);pointer-events:none}
+.tls__date{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;cursor:pointer;font-size:16px}
+.tls__date::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer}
+.tls__f--g{padding:0}
+.tls__gbtn{display:flex;flex-direction:column;justify-content:center;gap:3px;width:100%;height:100%;min-height:76px;padding:12px 48px 12px 22px;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:inherit;cursor:pointer}
+.tls__gbtn:focus-visible{outline-offset:-3px}
+.tls__go{align-self:center;margin-left:10px;min-height:64px;padding:0 30px}
+.tls__pop{position:absolute;z-index:20;top:calc(100% + 10px);right:0;width:340px;padding:18px 20px 20px;border-radius:var(--r-lg);background:var(--paper);box-shadow:0 2px 6px rgba(15,42,36,.1),0 30px 60px -20px rgba(8,18,31,.45);cursor:default;animation:fadeUp .25s var(--ease)}
+.tls__pop[hidden]{display:none}
+.tls__row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0}
+.tls__row+.tls__row{border-top:1px solid var(--line-2)}
+.tls__rl{font-size:16px;font-weight:600;color:var(--pine-900)}
+.tls__rl small{display:block;font-size:13px;font-weight:400;color:var(--ink-3)}
+.tls__step{display:flex;align-items:center;gap:6px}
+.tls__step output{min-width:30px;text-align:center;font-size:18px;font-weight:600;color:var(--pine-900)}
+.tls__step button{position:relative;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--pine-600);background:#fff;cursor:pointer;transition:background-color .2s,border-color .2s}
+.tls__step button::before,.tls__step button.is-plus::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:2px;margin:-1px 0 0 -7px;border-radius:2px;background:var(--pine-700)}
+.tls__step button.is-plus::after{transform:rotate(90deg)}
+.tls__step button:hover:not(:disabled){background:var(--pine-900);border-color:var(--pine-900)}
+.tls__step button:hover:not(:disabled)::before,.tls__step button.is-plus:hover:not(:disabled)::after{background:#fff}
+.tls__step button:disabled{border-color:var(--line);cursor:default}
+.tls__step button:disabled::before,.tls__step button:disabled::after{background:var(--line)}
+.tls__ages{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 0 4px}
+.tls__ages[hidden]{display:none}
+.tls__age{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-3)}
+.tls__age select{width:100%;min-height:44px;padding:0 34px 0 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d5f1f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center/18px no-repeat;border:1px solid rgba(15,40,33,.18);border-radius:10px;-webkit-appearance:none;appearance:none;cursor:pointer}
+.tls__age select:focus{outline:none;border-color:var(--pine-600);box-shadow:0 0 0 3px rgba(47,107,88,.18)}
+.tls__age select.is-err{border-color:var(--warn);box-shadow:0 0 0 3px rgba(184,69,47,.15)}
+.tls__done{margin-top:14px}
+@media (max-width:1180px){
+  .tls{grid-template-columns:1fr 1fr 1.15fr auto}
+  .tls__head{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:14px;padding:8px 22px 12px}
+  .tls__sub{margin:0}
+  .tls__f--in::before{display:none}
+}
+@media (max-width:860px){
+  .tl-search{padding:0 0 36px}
+  .tls{grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  .tls__head{flex-direction:column;gap:0;padding:10px 10px 4px}
+  .tls__title{font-size:26px}
+  .tls__sub{margin-top:4px}
+  .tls__f{min-height:68px;padding:10px 40px 10px 14px;border:1px solid var(--line);background:#fff}
+  .tls__f::before{display:none}
+  .tls__f > svg,.tls__gbtn > svg{right:12px;width:18px;height:18px;margin-top:-9px}
+  .tls__f--g{grid-column:1/-1;padding:0}
+  .tls__gbtn{min-height:68px;padding:10px 40px 10px 14px}
+  .tls__val{font-size:16px}
+  .tls__go{grid-column:1/-1;margin:2px 0 0;min-height:58px;width:100%}
+  .tls__pop{left:0;right:0;width:auto}
+}
+@media (max-width:380px){
+  .tls__lbl i{display:none}
 }
 /* Страница «Бронирование» с модулем TravelLine — на всю ширину */
 .page-main .entry:has(#tl-booking-form){max-width:none}
