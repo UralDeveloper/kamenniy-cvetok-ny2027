@@ -163,7 +163,7 @@ function kcn_import_media(): int {
  * ===================================================================== */
 
 function kcs_hero(): array {
-	$ico = ['bed', 'cup', 'layers', 'glass', 'fire'];
+	$ico = ['bed', 'cup', 'fire', 'layers', 'glass']; // порядок — чтобы значки уложились в 2 ряда
 	$chips = [];
 	foreach (kc_lines('hero_chips') as $i => $c) $chips[] = [$c, 'ico-' . ($ico[$i] ?? 'star')];
 	return kcb_g([
@@ -658,7 +658,7 @@ function kc_native_section(string $html): string {
 		$pic .= '<img src="' . esc_url($main->getAttribute('src')) . '"';
 		if ($s) {
 			[$sw] = $dim($s, 1200, 0);
-			$pic .= ' srcset="' . esc_url($s->getAttribute('src')) . ' ' . $sw . 'w, ' . esc_url($main->getAttribute('src')) . ' ' . $mw . 'w" sizes="(max-width:1440px) 100vw, 1392px"';
+			$pic .= ' srcset="' . esc_url($s->getAttribute('src')) . ' ' . $sw . 'w, ' . esc_url($main->getAttribute('src')) . ' ' . $mw . 'w" sizes="(max-width:1440px) 100vw, 1344px"';
 		}
 		$pic .= ' width="' . $mw . '" height="' . $mh . '" alt="' . esc_attr($main->getAttribute('alt')) . '" fetchpriority="high">' . "\n    </picture>";
 		$main->parentNode->replaceChild($raw_node($pic), $main);

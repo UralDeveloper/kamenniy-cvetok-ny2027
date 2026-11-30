@@ -16,7 +16,7 @@
   --sh-2:0 2px 6px rgba(15,42,36,.08),0 18px 40px -12px rgba(15,42,36,.22);
   --f-display:"Cormorant Garamond",Georgia,"Times New Roman",serif;
   --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --wrap:1200px; --hdr:76px;
+  --wrap:1440px; --gut:48px; --hdr:76px; /* единый контейнер: ширина и поля по краям */
   --ease:cubic-bezier(.2,.7,.2,1);
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -29,7 +29,7 @@ ul{padding:0;list-style:none}
 svg{width:1em;height:1em;flex:none}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
-.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 24px}
+.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
 .skip{position:absolute;left:-9999px;top:8px;z-index:200;background:var(--gold);color:var(--pine-950);padding:10px 16px;border-radius:8px;font-weight:600}
 .skip:focus{left:8px}
 
@@ -353,7 +353,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .ftr__links{display:grid;gap:8px}
 .ftr__links a{color:rgba(255,255,255,.8)}
 .ftr__links a:hover{color:var(--gold-2)}
-.ftr__bottom{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:40px;padding-top:22px;border-top:1px solid rgba(255,255,255,.1);font-size:13px;color:rgba(255,255,255,.5)}
+.ftr__bottom{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:40px;padding-top:22px;background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1)) 50% 0/calc(100% - 2 * var(--gut)) 1px no-repeat;font-size:13px;color:rgba(255,255,255,.5)}
 .ftr__bottom a{color:rgba(255,255,255,.7)}
 
 /* ---------- Sticky CTA (mobile) ---------- */
@@ -396,7 +396,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
   .hdr__brand{display:none}
 }
 @media (max-width:1024px){
-  :root{--hdr:68px}
+  :root{--hdr:68px;--gut:24px}
   .hdr__burger{display:grid;margin-left:4px}
   .hdr__phone{display:inline-flex;margin-left:auto}
   .hdr__nav{position:fixed;inset:var(--hdr) 0 auto 0;flex-direction:column;gap:0;margin:0;padding:12px 24px 28px;background:var(--paper);color:var(--pine-900);box-shadow:0 30px 40px -20px rgba(0,0,0,.3);transform:translateY(-12px);opacity:0;visibility:hidden;transition:opacity .25s,transform .25s var(--ease),visibility .25s;max-height:calc(100vh - var(--hdr));overflow:auto}
@@ -439,7 +439,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 }
 @media (max-width:640px){
   body{font-size:16px}
-  .wrap{padding:0 18px}
+  :root{--gut:18px}
   .hdr__phone span{display:none}
   .hdr__phone{width:44px;height:44px;justify-content:center;border-radius:12px}
   .hdr__phone svg{width:22px;height:22px}
@@ -575,7 +575,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 /* ---------- Первый экран: чистый баннер + наш текст поверх ---------- */
 .hero--banner{min-height:0;display:block;padding-top:calc(var(--hdr) + 12px);background:radial-gradient(90% 60% at 70% 0%,#2a2f5a 0%,transparent 70%),linear-gradient(180deg,var(--night-900) 0%,var(--pine-950) 100%)}
 .hero--banner .hero__snow{z-index:2}
-.hero__poster{position:relative;z-index:1;margin:0 auto;width:min(1392px,calc(100% - 48px));border-radius:var(--r-xl);overflow:hidden;isolation:isolate;box-shadow:0 30px 60px -30px rgba(0,0,0,.8);background:var(--night-800)}
+.hero__poster{position:relative;z-index:1;margin:0 auto;width:min(calc(var(--wrap) - 2 * var(--gut)),calc(100% - 2 * var(--gut)));border-radius:var(--r-xl);overflow:hidden;isolation:isolate;box-shadow:0 30px 60px -30px rgba(0,0,0,.8);background:var(--night-800)}
 .hero__poster img{display:block;width:100%;height:auto;animation:heroPoster 1.2s var(--ease) both}
 .hero__poster::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(8,18,31,.78) 0%,rgba(8,18,31,.45) 34%,rgba(8,18,31,0) 56%),linear-gradient(0deg,rgba(8,18,31,.55) 0%,rgba(8,18,31,0) 45%)}
 @keyframes heroPoster{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
@@ -584,26 +584,26 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .hero--banner .hero__title{font-size:clamp(40px,5vw,72px);line-height:.98;margin-top:16px;text-shadow:0 2px 24px rgba(0,0,0,.45)}
 .hero--banner .hero__title span{font-size:.72em}
 .hero--banner .hero__lead{font-size:clamp(16px,1.35vw,19px);margin-top:14px;max-width:34ch;text-shadow:0 1px 12px rgba(0,0,0,.5)}
-.hero--banner .hero__in{z-index:3;max-width:1440px;padding:24px 48px 36px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
-.hero--banner .hero__chips{margin:0;max-width:none;flex:1 1 420px}
+.hero--banner .hero__in{z-index:3;padding-top:24px;padding-bottom:36px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.hero--banner .hero__chips{margin:0;max-width:none;flex:1 1 450px} /* 450 — значки в 2 ряда: 3 + 2 */
 .hero--banner .hero__chips li{font-size:14px;padding:6px 12px 6px 10px}
 .hero--banner .hero__actions{margin-top:0;flex-wrap:nowrap}
 .hero--banner .hero__promo{position:static;padding:10px 18px 10px 16px}
 .hero--banner .hero__promo b{font-size:38px}
-@media (max-width:1180px){
+@media (max-width:1439px){ /* не хватает места на один ряд — значки сверху в строку, под ними кнопки и −10% */
   .hero--banner .hero__chips{flex-basis:100%}
 }
 @media (max-width:1024px){
-  .hero--banner .hero__in{padding:22px 24px 32px}
+  .hero--banner .hero__in{padding-top:22px;padding-bottom:32px}
   .hero__over{max-width:62%}
 }
 @media (max-width:640px){
   .hero--banner{padding-top:calc(var(--hdr) + 8px)}
-  .hero__poster{width:calc(100% - 24px);border-radius:var(--r-lg)}
+  .hero__poster{border-radius:var(--r-lg)}
   .hero__poster::after{background:linear-gradient(0deg,rgba(8,18,31,.88) 0%,rgba(8,18,31,.5) 45%,rgba(8,18,31,0) 70%)}
   .hero__over{left:18px;right:18px;bottom:20px;max-width:none}
   .hero--banner .hero__title{font-size:40px}
-  .hero--banner .hero__in{padding:20px 18px 32px}
+  .hero--banner .hero__in{padding-top:20px;padding-bottom:32px}
   .hero--banner .hero__actions{flex-direction:column;width:100%;flex-wrap:wrap}
   .hero--banner .hero__promo{width:100%}
 }
@@ -614,13 +614,14 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .hero--banner .hero__poster picture,.hero--banner .hero__poster img{display:block;width:100%;height:100%}
 .hero--banner .hero__poster img{object-fit:cover;object-position:100% 50%}
 .hero--banner .hero__poster::after{background:linear-gradient(180deg,rgba(8,18,31,.55) 0%,rgba(8,18,31,0) 22%),linear-gradient(90deg,rgba(8,18,31,.8) 0%,rgba(8,18,31,.5) 28%,rgba(8,18,31,0) 46%),linear-gradient(0deg,rgba(8,18,31,.6) 0%,rgba(8,18,31,0) 40%)}
-.hero--banner .hero__over{left:clamp(24px,5vw,96px);bottom:clamp(40px,5.5vw,96px);max-width:min(600px,38vw)}
+/* текст на баннере — по левому краю общего контейнера (.wrap) */
+.hero--banner .hero__over{left:max(var(--gut),calc((100% - var(--wrap)) / 2 + var(--gut)));bottom:clamp(40px,5.5vw,96px);max-width:min(600px,38vw)}
 .hero--banner .hero__title{font-size:clamp(44px,4.6vw,84px)}
 .hero--banner .hero__dates{font-size:14px;padding:8px 14px}
 @media (max-width:1024px){
   .hero--banner .hero__poster{height:clamp(480px,min(100svh - 150px,80vw),760px)}
   .hero--banner .hero__poster::after{background:linear-gradient(180deg,rgba(8,18,31,.55) 0%,rgba(8,18,31,0) 22%),linear-gradient(0deg,rgba(8,18,31,.9) 0%,rgba(8,18,31,.55) 38%,rgba(8,18,31,0) 62%)}
-  .hero--banner .hero__over{right:24px;max-width:640px}
+  .hero--banner .hero__over{right:var(--gut);max-width:640px}
 }
 @media (max-width:640px){ /* телефон: вся семья в кадре, текст под фото */
   .hero--banner{padding-top:0}
@@ -629,7 +630,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
   .hero--banner .hero__poster img{height:auto;aspect-ratio:1073/744;object-position:50% 50%}
   .hero--banner .hero__poster::after{display:none}
   .hero--banner .hero__poster picture::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(27,35,71,1) 0%,rgba(27,35,71,0) calc(var(--hdr) + 40px)),linear-gradient(0deg,var(--night-900) 0%,rgba(8,18,31,0) 30%)}
-  .hero--banner .hero__over{position:relative;left:auto;right:auto;bottom:auto;max-width:none;padding:6px 18px 0;margin-top:-28px}
+  .hero--banner .hero__over{position:relative;left:auto;right:auto;bottom:auto;max-width:none;padding:6px var(--gut) 0;margin-top:-28px}
   .hero--banner .hero__title{font-size:44px}
 }
 @media (prefers-reduced-motion:reduce){.hero__poster img{animation:none}}
@@ -703,10 +704,6 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 /* Поиск номеров под первым экраном: своя форма → модуль бронирования TravelLine */
 .tl-search{position:relative;z-index:5;background:var(--pine-950);padding:0 0 56px}
 .tl-search__card{position:relative}
-/* ширина — как у контейнера первого экрана (плашки, кнопки, −10%) */
-.tl-search > .wrap{max-width:1440px;padding:0 48px}
-@media (max-width:1024px){.tl-search > .wrap{padding:0 24px}}
-@media (max-width:640px){.tl-search > .wrap{padding:0 18px}}
 .tl-search__card .tl-container{min-height:102px;padding:12px 18px;border-radius:var(--r-lg);background:#fff}
 .tl-search__card .tl-container > noindex,.tl-search__card .tl-container > a{display:none}
 .tls{position:relative;display:grid;grid-template-columns:minmax(210px,1.1fr) 1fr 1fr 1.15fr auto;align-items:stretch;gap:0;padding:10px;border-radius:var(--r-lg);background:var(--paper);border:1px solid rgba(230,200,135,.55);box-shadow:0 0 0 6px rgba(207,169,87,.08),0 30px 60px -30px rgba(0,0,0,.8)}
