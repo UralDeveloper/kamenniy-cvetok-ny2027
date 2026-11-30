@@ -152,6 +152,20 @@ function kc_tl_booking_url(): string {
 	return (string) kc('bk_base');
 }
 
+/**
+ * Даты, на которые можно бронировать с сайта: дни из «Афиши» (первый — самый ранний заезд,
+ * последний — самый поздний выезд). Дни с отметкой «Заезд и выезд невозможны» — в stop.
+ * Нет афиши — пустой массив (ограничений нет, кроме прошедших дат).
+ */
+function kc_tl_window(): array {
+	$days = function_exists('kc_afisha_for_js') ? kc_afisha_for_js() : [];
+	$ds = array_values(array_filter(array_column($days, 'd'), fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)));
+	sort($ds);
+	if (count($ds) < 2) return [];
+	$stop = array_values(array_column(array_filter($days, fn($d) => !empty($d['stop'])), 'd'));
+	return ['from' => $ds[0], 'to' => end($ds), 'stop' => $stop];
+}
+
 /** «31 декабря, чт» */
 function kc_tl_date_label(string $ymd): string {
 	static $m = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -175,34 +189,51 @@ function kc_tl_search_form(): string {
 	$tour   = (string) kc('bk_tour_date');
 	$nights = max(1, min(30, (int) kc('bk_nights') ?: 1));
 	$adults = max(1, min(9, (int) kc('bk_adults') ?: 2));
-	$in     = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tour) && $tour >= $today ? $tour : $today;
-	$out    = gmdate('Y-m-d', strtotime($in . ' 12:00:00 UTC') + $nights * DAY_IN_SECONDS);
+	$day    = fn(string $d, int $n) => gmdate('Y-m-d', strtotime($d . ' 12:00:00 UTC') + $n * DAY_IN_SECONDS);
+	$win    = kc_tl_window();
+	if ($win && $win['to'] <= $today) $win = []; // даты афиши прошли — без ограничений
+	$min_in = $win ? max($today, $win['from']) : $today;
+	$max_in = $win ? $day($win['to'], -1) : '';
+	$stop   = $win ? $win['stop'] : [];
+	$can_in = fn(string $d) => $d >= $min_in && (!$max_in || $d <= $max_in) && !in_array($d, $stop, true);
+	$tour_ok = preg_match('/^\d{4}-\d{2}-\d{2}$/', $tour) && $can_in($tour);
+	$in = $tour_ok ? $tour : $min_in;
+	while (!$can_in($in) && $max_in && $in < $max_in) $in = $day($in, 1);
+	$out = $day($in, $nights);
+	if ($win && $out > $win['to']) $out = $win['to'];
+	while (in_array($out, $stop, true) && $win && $out < $win['to']) $out = $day($out, 1);
+	$nights = (int) round((strtotime($out) - strtotime($in)) / DAY_IN_SECONDS);
 	$p = [
 		'date'     => (string) kc('bk_p_date') ?: 'date',
 		'nights'   => (string) kc('bk_p_nights') ?: 'nights',
 		'adults'   => (string) kc('bk_p_adults') ?: 'adults',
 		'children' => (string) kc('bk_p_children') ?: 'children-age',
 	];
-	$min_out = gmdate('Y-m-d', strtotime($today . ' 12:00:00 UTC') + DAY_IN_SECONDS);
+	$min_out = $day($min_in, 1);
 	$cal = kc_icon('cal');
 	ob_start(); ?>
-<form class="tls" action="<?php echo esc_url(kc_tl_booking_url()); ?>" method="get" data-tls data-p="<?php echo esc_attr(wp_json_encode($p)); ?>" data-goal-submit="ny_search">
+<form class="tls" action="<?php echo esc_url(kc_tl_booking_url()); ?>" method="get" data-tls data-p="<?php echo esc_attr(wp_json_encode($p)); ?>" data-goal-submit="ny_search" data-tour="<?php echo esc_attr(wp_json_encode(['date' => $tour_ok ? $tour : '', 'nights' => max(1, (int) kc('bk_nights'))])); ?>" data-win="<?php echo esc_attr(wp_json_encode($win ?: new stdClass())); ?>">
 	<div class="tls__head">
 		<p class="tls__title">Найдите свой номер</p>
 		<p class="tls__sub">Цены и свободные номера — онлайн, без посредников</p>
 	</div>
-	<label class="tls__f tls__f--in">
-		<span class="tls__lbl">Заезд</span>
-		<span class="tls__val" data-show="in"><?php echo esc_html(kc_tl_date_label($in)); ?></span>
-		<input class="tls__date" type="date" name="<?php echo esc_attr($p['date']); ?>" value="<?php echo esc_attr($in); ?>" min="<?php echo esc_attr($today); ?>" required data-in>
-		<?php echo $cal; // phpcs:ignore ?>
-	</label>
-	<label class="tls__f tls__f--out">
-		<span class="tls__lbl">Выезд <i data-show="nights"><?php echo esc_html(kc_tl_plural($nights, 'ночь', 'ночи', 'ночей')); ?></i></span>
-		<span class="tls__val" data-show="out"><?php echo esc_html(kc_tl_date_label($out)); ?></span>
-		<input class="tls__date" type="date" value="<?php echo esc_attr($out); ?>" min="<?php echo esc_attr($min_out); ?>" required data-out>
-		<?php echo $cal; // phpcs:ignore ?>
-	</label>
+	<div class="tls__f tls__f--in">
+		<button type="button" class="tls__dbtn" data-cal="in" aria-haspopup="dialog" aria-expanded="false" aria-controls="tls-cal">
+			<span class="tls__lbl">Заезд</span>
+			<span class="tls__val" data-show="in"><?php echo esc_html(kc_tl_date_label($in)); ?></span>
+			<?php echo $cal; // phpcs:ignore ?>
+		</button>
+		<input class="tls__date" type="date" name="<?php echo esc_attr($p['date']); ?>" value="<?php echo esc_attr($in); ?>" min="<?php echo esc_attr($min_in); ?>"<?php echo $max_in ? ' max="' . esc_attr($max_in) . '"' : ''; ?> required aria-label="Дата заезда" data-in>
+	</div>
+	<div class="tls__f tls__f--out">
+		<button type="button" class="tls__dbtn" data-cal="out" aria-haspopup="dialog" aria-expanded="false" aria-controls="tls-cal">
+			<span class="tls__lbl">Выезд <i data-show="nights"><?php echo esc_html(kc_tl_plural($nights, 'ночь', 'ночи', 'ночей')); ?></i></span>
+			<span class="tls__val" data-show="out"><?php echo esc_html(kc_tl_date_label($out)); ?></span>
+			<?php echo $cal; // phpcs:ignore ?>
+		</button>
+		<input class="tls__date" type="date" value="<?php echo esc_attr($out); ?>" min="<?php echo esc_attr($min_out); ?>"<?php echo $win ? ' max="' . esc_attr($win['to']) . '"' : ''; ?> required aria-label="Дата выезда" data-out>
+	</div>
+	<div class="tls__cal" id="tls-cal" role="dialog" aria-label="Даты заезда и выезда" hidden></div>
 	<input type="hidden" name="<?php echo esc_attr($p['nights']); ?>" value="<?php echo esc_attr((string) $nights); ?>" data-nights>
 	<input type="hidden" name="<?php echo esc_attr($p['adults']); ?>" value="<?php echo esc_attr((string) $adults); ?>" data-adults>
 	<input type="hidden" name="<?php echo esc_attr($p['children']); ?>" value="" disabled data-children>

@@ -16,7 +16,8 @@
  *   fill-<N>         полоса заполненности N% (места на банкете)
  *   if-early / if-rooms / if-afisha — показывать, только если акция включена / есть номера / есть афиша
  *   kc-unwrap        вывести содержимое без обёртки;  kc-link — абзац-ссылка становится ссылкой
- * Ссылки кнопок: #book, #book:banquet, #book:base — модуль бронирования; #lead:banquet — форма
+ * Ссылки кнопок: #search — прокрутка к поиску номеров и календарь дат; #book, #book:banquet, #book:base —
+ * модуль бронирования; #lead:banquet — форма
  * заявки со скидкой; #menu — окно с меню банкета. Стили кнопок — панель «Стили» блока «Кнопка».
  */
 defined('ABSPATH') || exit;
@@ -180,7 +181,7 @@ function kcs_hero(): array {
 			kcb_list($chips, 'hero__chips'),
 			kcb_btns([
 				[kc('hero_btn1'), '#tariffs', 'is-style-gold btn--lg ico-end-arrow goal-ny_hero_choose'],
-				[kc('hero_btn2'), '#book', 'is-style-glass btn--lg goal-ny_book_hero'],
+				[kc('hero_btn2'), '#search', 'is-style-glass btn--lg goal-ny_book_hero'],
 			], 'hero__actions'),
 			kcb_p('<a href="#early"><b>' . kc('promo_big') . '</b><span>' . kc('promo_text') . '</span></a>', 'hero__promo kc-link ico-end-arrow if-early'),
 		], 'wrap hero__in'),

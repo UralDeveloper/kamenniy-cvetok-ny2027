@@ -474,24 +474,228 @@
     function plural(n, a, b, c) { var n10 = n % 10, n100 = n % 100; return n + ' ' + (n10 === 1 && n100 !== 11 ? a : (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20) ? b : c)); }
     function show(k, v) { var el = f.querySelector('[data-show="' + k + '"]'); if (el) el.textContent = v; }
 
-    function syncDates(changed) {
-      var a = parse(inp.value), b = parse(outp.value), min = parse(inp.min);
-      if (isNaN(a) || a < min) a = min;
-      var keep = +hN.value || 1;
-      if (isNaN(b) || b <= a) b = changed === 'out' ? a + DAY : a + keep * DAY;
+    /* ---------- даты: окно бронирования из «Афиши» ---------- */
+    var WIN = {};
+    try { WIN = JSON.parse(f.getAttribute('data-win')) || {}; } catch (e) { /* без ограничений */ }
+    var winTo = parse(WIN.to), STOP = {};
+    (WIN.stop || []).forEach(function (d) { var t = parse(d); if (!isNaN(t)) STOP[t] = true; });
+    function todayUTC() { var n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); }
+    function minDay() { var a = parse(WIN.from), t = todayUTC(); return isNaN(a) || a < t ? t : a; }
+    function lastDay() { return isNaN(winTo) || winTo <= todayUTC() ? addMonths(todayUTC(), 24) : winTo; }
+    function canIn(t) { return t >= minDay() && t <= lastDay() - DAY && !STOP[t]; }
+    function canOut(t, a) { return t > a && t <= lastDay() && !STOP[t]; }
+
+    function syncDates() {
+      var a = parse(inp.value), b = parse(outp.value), n = +hN.value || 1;
+      if (isNaN(a) || !canIn(a)) { a = minDay(); while (!canIn(a) && a < lastDay()) a += DAY; }
+      if (isNaN(b) || !canOut(b, a)) {
+        b = Math.min(a + n * DAY, lastDay());
+        while (!canOut(b, a) && b < lastDay()) b += DAY;
+      }
+      setDates(a, b);
+    }
+    function setDates(a, b) {
       inp.value = iso(a); outp.value = iso(b); outp.min = iso(a + DAY);
       var n = Math.round((b - a) / DAY);
       hN.value = n;
       show('in', label(a)); show('out', label(b)); show('nights', plural(n, 'ночь', 'ночи', 'ночей'));
     }
-    inp.addEventListener('change', function () { syncDates('in'); });
-    outp.addEventListener('change', function () { syncDates('out'); });
-    // Клик по любому месту поля открывает календарь браузера
-    [inp, outp].forEach(function (el) {
-      el.closest('.tls__f').addEventListener('click', function (e) {
-        if (e.target !== el && typeof el.showPicker === 'function') { e.preventDefault(); try { el.showPicker(); } catch (er) { el.focus(); } }
+    // Без JS работают обычные поля даты; с JS — свой календарь
+    inp.addEventListener('change', syncDates);
+    outp.addEventListener('change', syncDates);
+    f.classList.add('tls--js');
+
+    /* ---------- календарь: выбор периода ---------- */
+    var cal = f.querySelector('.tls__cal'), dbtns = [].slice.call(f.querySelectorAll('[data-cal]'));
+    var TOUR = {};
+    try { TOUR = JSON.parse(f.getAttribute('data-tour')) || {}; } catch (e) { /* без тура */ }
+    var MONN = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    var WDH = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+    var WDF = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+    var narrow = window.matchMedia('(max-width: 860px)');
+    var tourA = parse(TOUR.date), tourB = isNaN(tourA) ? NaN : tourA + (+TOUR.nights || 1) * DAY;
+    var cs = { a: 0, b: 0, pick: 'in', view: 0, hover: 0, focus: 0, trigger: null };
+
+    function ym(t) { var d = new Date(t); return [d.getUTCFullYear(), d.getUTCMonth()]; }
+    function monthOf(t) { var x = ym(t); return Date.UTC(x[0], x[1], 1); }
+    function addMonths(t, n) { var x = ym(t); return Date.UTC(x[0], x[1] + n, 1); }
+    function months() { return narrow.matches ? 1 : 2; }
+    function shortLabel(t) { var d = new Date(t); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
+    function svg(id) { return '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>'; }
+
+    function build() {
+      var h = '<div class="tlc__in"><div class="tlc__top"><p class="tlc__hint" data-hint aria-live="polite"></p>' +
+        '<div class="tlc__nav"><button type="button" data-nav="-1" aria-label="Предыдущий месяц">' + svg('left') + '</button>' +
+        '<button type="button" data-nav="1" aria-label="Следующий месяц">' + svg('right') + '</button></div></div>' +
+        '<div class="tlc__months" data-months></div>';
+      if (!isNaN(winTo) && winTo > todayUTC()) {
+        var stops = Object.keys(STOP).map(Number).filter(function (t) { return t >= minDay() && t <= winTo; }).sort();
+        h += '<p class="tlc__note">Бронирование на сайте — с ' + shortLabel(minDay()) + ' по ' + shortLabel(winTo) +
+          (stops.length ? '. <span><i aria-hidden="true"></i>' + stops.map(shortLabel).join(', ') + ' заезд и выезд невозможны</span>' : '') + '</p>';
+      }
+      h += '<div class="tlc__foot">';
+      if (!isNaN(tourA) && canIn(tourA) && canOut(tourB, tourA)) {
+        h += '<button type="button" class="tlc__tour" data-tour-pick><i aria-hidden="true"></i>Даты тура: ' +
+          shortLabel(tourA) + ' — ' + shortLabel(tourB) + '</button>';
+      }
+      h += '<button type="button" class="btn btn--pine btn--sm tlc__done" data-cal-done>Готово</button></div></div>';
+      cal.innerHTML = h;
+    }
+    function renderMonths() {
+      var box = cal.querySelector('[data-months]'), h = '', today = todayUTC();
+      for (var k = 0; k < months(); k++) {
+        var m = addMonths(cs.view, k), x = ym(m), first = (new Date(m).getUTCDay() + 6) % 7;
+        var days = new Date(Date.UTC(x[0], x[1] + 1, 0)).getUTCDate();
+        h += '<div class="tlc__m"><p class="tlc__mt">' + MONN[x[1]] + ' <span>' + x[0] + '</span></p><div class="tlc__g">';
+        WDH.forEach(function (w, i) { h += '<span class="tlc__wd' + (i > 4 ? ' is-we' : '') + '" aria-hidden="true">' + w + '</span>'; });
+        for (var i = 0; i < first; i++) h += '<span aria-hidden="true"></span>';
+        for (var d = 1; d <= days; d++) {
+          var t = Date.UTC(x[0], x[1], d), dd = new Date(t);
+          h += '<button type="button" class="tlc__d' + (t === today ? ' is-today' : '') + ((dd.getUTCDay() + 6) % 7 > 4 ? ' is-we' : '') +
+            (t >= tourA && t <= tourB ? ' is-tour' : '') + (STOP[t] ? ' is-stop' : '') + '" data-t="' + t + '" tabindex="-1"' +
+            (STOP[t] ? ' title="Заезд и выезд в этот день невозможны"' : '') +
+            ' aria-label="' + d + ' ' + MON[x[1]] + ' ' + x[0] + ', ' + WDF[dd.getUTCDay()] + (STOP[t] ? ' — заезд и выезд невозможны' : '') + '">' + d + '</button>';
+        }
+        h += '</div></div>';
+      }
+      box.innerHTML = h;
+      cal.querySelector('[data-nav="-1"]').disabled = cs.view <= monthOf(minDay());
+      cal.querySelector('[data-nav="1"]').disabled = addMonths(cs.view, months()) > lastDay();
+      cal.querySelector('.tlc__nav').hidden = cal.querySelector('[data-nav="-1"]').disabled && cal.querySelector('[data-nav="1"]').disabled;
+      paint();
+    }
+    function dayOff(t) {
+      if (cs.pick === 'in' || !cs.a || t <= cs.a) return !canIn(t);
+      return !canOut(t, cs.a);
+    }
+    function paint() {
+      var a = cs.a, b = cs.b || (cs.pick === 'out' && cs.hover > a ? cs.hover : 0);
+      cal.querySelectorAll('.tlc__d').forEach(function (el) {
+        var t = +el.getAttribute('data-t'), off = dayOff(t);
+        el.classList.toggle('is-off', off);
+        el.setAttribute('aria-disabled', off ? 'true' : 'false');
+        el.classList.toggle('is-start', t === a);
+        el.classList.toggle('has-range', t === a && !!b && b > a);
+        el.classList.toggle('is-end', !!b && t === b);
+        el.classList.toggle('is-in', !!b && t > a && t < b);
+        el.classList.toggle('is-preview', !cs.b && !!b);
+        el.setAttribute('aria-pressed', t === a || t === b ? 'true' : 'false');
+        el.tabIndex = t === cs.focus ? 0 : -1;
       });
-      el.addEventListener('click', function () { if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (er) { /* уже открыт */ } } });
+      var hint = cal.querySelector('[data-hint]');
+      if (cs.pick === 'in') hint.textContent = 'Выберите дату заезда';
+      else if (!cs.b) hint.innerHTML = '<b>' + shortLabel(cs.a) + '</b> — выберите дату выезда';
+      else hint.innerHTML = '<b>' + shortLabel(cs.a) + ' — ' + shortLabel(cs.b) + '</b> · ' + plural(Math.round((cs.b - cs.a) / DAY), 'ночь', 'ночи', 'ночей');
+    }
+    function place() {
+      cal.style.left = '';
+      if (narrow.matches) return;
+      var fin = f.querySelector('.tls__f--in'), w = cal.offsetWidth, fw = f.clientWidth;
+      cal.style.left = Math.max(0, Math.min(fin.offsetLeft, fw - w)) + 'px';
+    }
+    function focusDay(t) {
+      t = Math.max(monthOf(minDay()), Math.min(lastDay(), t));
+      cs.focus = t;
+      if (t < cs.view || t >= addMonths(cs.view, months())) {
+        cs.view = t < cs.view ? monthOf(t) : addMonths(monthOf(t), 1 - months());
+        renderMonths();
+      } else paint();
+      var el = cal.querySelector('[data-t="' + t + '"]');
+      if (el) el.focus({ preventScroll: true });
+    }
+    function openCal(which, trigger, noScroll) {
+      if (!pop.hidden) openPop(false);
+      cs.a = parse(inp.value); cs.b = parse(outp.value); cs.pick = which; cs.hover = 0; cs.trigger = trigger;
+      cs.focus = which === 'in' ? cs.a : cs.b;
+      cs.view = monthOf(which === 'out' && months() === 1 ? cs.b : cs.a);
+      if (addMonths(cs.view, months()) > addMonths(lastDay(), 1)) cs.view = Math.max(monthOf(minDay()), addMonths(monthOf(lastDay()), 1 - months()));
+      if (cal.hidden) { build(); cal.hidden = false; }
+      renderMonths();
+      dbtns.forEach(function (b) { b.setAttribute('aria-expanded', 'true'); b.classList.toggle('is-active', b.getAttribute('data-cal') === which); });
+      f.classList.add('is-cal');
+      place();
+      if (narrow.matches) document.documentElement.classList.add('tlc-lock');
+      var el = cal.querySelector('[data-t="' + cs.focus + '"]');
+      if (el) el.focus({ preventScroll: true });
+      if (!noScroll && !narrow.matches) {
+        var r = cal.getBoundingClientRect();
+        if (r.bottom > window.innerHeight) window.scrollBy({ top: Math.min(r.bottom - window.innerHeight + 16, r.top - 80), behavior: 'smooth' });
+      }
+    }
+    function closeCal(back) {
+      if (cal.hidden) return;
+      if (!cs.b) { // выезд не выбран — прежнее число ночей, в пределах окна
+        var n = +hN.value || 1;
+        cs.b = Math.min(cs.a + n * DAY, lastDay());
+        while (!canOut(cs.b, cs.a) && cs.b < lastDay()) cs.b += DAY;
+      }
+      setDates(cs.a, cs.b);
+      cal.hidden = true;
+      f.classList.remove('is-cal');
+      document.documentElement.classList.remove('tlc-lock');
+      dbtns.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); b.classList.remove('is-active'); });
+      if (back && cs.trigger) cs.trigger.focus({ preventScroll: true });
+    }
+    function pickDay(t) {
+      if (dayOff(t)) return;
+      if (cs.pick === 'in' || !cs.a || t <= cs.a) {
+        cs.a = t; cs.b = 0; cs.pick = 'out'; cs.focus = t; cs.hover = 0;
+        dbtns.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-cal') === 'out'); });
+        paint();
+        return;
+      }
+      cs.b = t; cs.focus = t;
+      paint();
+      setTimeout(function () { closeCal(true); }, 260);
+    }
+    dbtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var which = b.getAttribute('data-cal');
+        if (!cal.hidden && cs.pick === which) closeCal(true); else openCal(which, b);
+      });
+    });
+    cal.addEventListener('click', function (e) {
+      e.stopPropagation(); // кнопки перерисовываются — щелчок не должен считаться «мимо календаря»
+      if (e.target === cal) { closeCal(true); return; } // фон шторки на телефоне
+      var d = e.target.closest('.tlc__d');
+      if (d) { pickDay(+d.getAttribute('data-t')); return; }
+      var n = e.target.closest('[data-nav]');
+      if (n && !n.disabled) { cs.view = addMonths(cs.view, +n.getAttribute('data-nav')); renderMonths(); return; }
+      if (e.target.closest('[data-tour-pick]')) { cs.a = tourA; cs.b = tourB; paint(); closeCal(true); return; }
+      if (e.target.closest('[data-cal-done]')) closeCal(true);
+    });
+    cal.addEventListener('mouseover', function (e) {
+      var d = e.target.closest('.tlc__d');
+      var t = d && !d.classList.contains('is-off') ? +d.getAttribute('data-t') : 0;
+      if (cs.pick === 'out' && !cs.b && t !== cs.hover) { cs.hover = t; paint(); }
+    });
+    cal.addEventListener('keydown', function (e) {
+      var d = e.target.closest('.tlc__d');
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeCal(true); return; }
+      if (!d) return;
+      var t = +d.getAttribute('data-t'), step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      if (step) { e.preventDefault(); focusDay(t + step * DAY); }
+      else if (e.key === 'PageUp' || e.key === 'PageDown') {
+        e.preventDefault();
+        var x = ym(t), dn = new Date(t).getUTCDate(), m = Date.UTC(x[0], x[1] + (e.key === 'PageUp' ? -1 : 1), 1), last = new Date(addMonths(m, 1) - DAY).getUTCDate();
+        focusDay(m + (Math.min(dn, last) - 1) * DAY);
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        var wd = (new Date(t).getUTCDay() + 6) % 7;
+        focusDay(t + (e.key === 'Home' ? -wd : 6 - wd) * DAY);
+      }
+    });
+    if (narrow.addEventListener) narrow.addEventListener('change', function () { if (!cal.hidden) closeCal(false); });
+    window.addEventListener('resize', function () { if (!cal.hidden) place(); });
+
+    // Кнопки «#search» (например, «Забронировать отдых» на первом экране): прокрутка к форме и календарь дат
+    document.querySelectorAll('a[href="#search"]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var hdr = document.querySelector('.hdr'), top = f.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 16;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        setTimeout(function () { openCal('in', f.querySelector('[data-cal="in"]'), true); }, narrow.matches ? 450 : 0);
+      });
     });
 
     function ageSelect(i) {
@@ -533,6 +737,7 @@
     }
     function openPop(on) {
       if (on === !pop.hidden) return;
+      if (on) closeCal(false);
       if (!on && missingAge()) { agesBox.querySelector('select.is-err').focus(); return; }
       pop.hidden = !on;
       gbtn.setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -552,11 +757,15 @@
       syncGuests(b.getAttribute('data-step') === 'kids');
       if (d > 0 && b.getAttribute('data-step') === 'kids') { var ss = agesBox.querySelectorAll('select'); ss[ss.length - 1].focus(); }
     });
-    document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.tls__f--g')) openPop(false); });
+    document.addEventListener('click', function (e) {
+      if (!pop.hidden && !e.target.closest('.tls__f--g')) openPop(false);
+      if (!cal.hidden && !e.target.closest('.tls__cal') && !e.target.closest('[data-cal]')) closeCal(false);
+    });
     f.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); openPop(false); } });
 
     f.addEventListener('submit', function (e) {
       e.preventDefault();
+      closeCal(false);
       if (missingAge()) { openPop(true); agesBox.querySelector('select.is-err').focus(); return; }
       syncDates();
       var q = new URLSearchParams();
@@ -570,8 +779,6 @@
       window.location.href = url;
     });
 
-    var now = new Date();
-    inp.min = iso(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
     syncDates();
     syncGuests(true);
   });
