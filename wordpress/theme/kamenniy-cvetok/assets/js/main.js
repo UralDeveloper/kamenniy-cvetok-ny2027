@@ -456,6 +456,66 @@
     });
   })();
 
+  /* ===================== ОКНО БРОНИРОВАНИЯ TRAVELLINE ===================== */
+  // Модуль TravelLine открывается во фрейме (страница «Бронирование» с ?kc_embed=1) с датами, гостями и номером.
+  var tlsApi = null; // строка поиска номеров (ниже): её даты и гости
+  var tlModal = (function () {
+    var m = document.getElementById('tl-modal');
+    if (!m) return null;
+    var frame = document.getElementById('tlmFrame'), load = document.getElementById('tlmLoad');
+    var base = m.getAttribute('data-src');
+    window.addEventListener('message', function (e) {
+      if (e.source === frame.contentWindow && e.data === 'kc-tl-ready') load.hidden = true;
+    });
+    // Пока окно открыто, плашки акций TravelLine основной страницы (они поверх всего) скрываем
+    new MutationObserver(function () { document.documentElement.classList.toggle('tlm-open', !m.hidden); })
+      .observe(m, { attributes: true, attributeFilter: ['hidden'] });
+    var edit = document.getElementById('tlmEdit');
+    edit.addEventListener('click', function () { closeModal(m); if (tlsApi) tlsApi.focus(); });
+    return function (q, title, trigger) {
+      // «;» в возрастах детей оставляем как есть — так передаёт и виджет TravelLine
+      var url = base + (base.indexOf('?') === -1 ? '?' : '&') + q.toString().replace(/%3B/g, ';');
+      document.getElementById('tlmTitle').textContent = title;
+      document.getElementById('tlmMeta').textContent = tlsApi ? tlsApi.summary() : '';
+      edit.hidden = !tlsApi;
+      if (frame.getAttribute('src') !== url) { load.hidden = false; frame.setAttribute('src', url); }
+      openModal(m, trigger);
+    };
+  })();
+
+  // Без строки поиска на странице — даты и гости тура из настроек
+  function tourQuery() {
+    var p = BOOKING.params, q = new URLSearchParams();
+    if (BOOKING.tour.date) q.set(p.date || 'date', BOOKING.tour.date);
+    if (BOOKING.tour.nights) q.set(p.nights || 'nights', BOOKING.tour.nights);
+    if (BOOKING.tour.adults) q.set(p.adults || 'adults', BOOKING.tour.adults);
+    return q;
+  }
+
+  // «Забронировать» (шапка, низ экрана, разделы) — к строке поиска с календарём;
+  // «Выбрать номер» (карточки и окно номера) — окно бронирования с этим номером
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-book]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var kind = a.getAttribute('data-book') || '';
+    if (kind === 'any' && tlsApi) {
+      e.preventDefault();
+      document.querySelectorAll('.modal:not([hidden])').forEach(closeModal);
+      tlsApi.focus();
+      return;
+    }
+    if (kind.indexOf('room:') !== 0 || !tlModal) return;
+    e.preventDefault();
+    var slug = kind.slice(5), host = a.closest('.modal');
+    if (host) closeModal(host);
+    var q = tlsApi ? tlsApi.query() : tourQuery();
+    if (!q) return;
+    if (BOOKING.rooms[slug]) q.set(BOOKING.params.room || 'room-type', BOOKING.rooms[slug]);
+    var name = '';
+    if (ROOMS[slug]) { var tmp = document.createElement('span'); tmp.innerHTML = ROOMS[slug].name; name = tmp.textContent; }
+    tlModal(q, name || 'Выбор номера', host ? document.activeElement : a);
+  });
+
   /* ===================== ПОИСК НОМЕРОВ (→ модуль TravelLine) ===================== */
   document.querySelectorAll('[data-tls]').forEach(function (f) {
     var P = {};
@@ -688,14 +748,16 @@
     if (narrow.addEventListener) narrow.addEventListener('change', function () { if (!cal.hidden) closeCal(false); });
     window.addEventListener('resize', function () { if (!cal.hidden) place(); });
 
-    // Кнопки «#search» (например, «Забронировать отдых» на первом экране): прокрутка к форме и календарь дат
+    // Прокрутка к форме; затем — календарь дат (или гости, если не указан возраст детей)
+    function goToForm(then) {
+      if (hdr.classList.contains('is-open')) closeMenu();
+      var top = f.getBoundingClientRect().top + window.scrollY - hdr.offsetHeight - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      setTimeout(then || function () { openCal('in', f.querySelector('[data-cal="in"]'), true); }, narrow.matches ? 450 : 0);
+    }
+    // Кнопки «#search» («Забронировать отдых» на первом экране) и «Забронировать» в шапке и внизу экрана
     document.querySelectorAll('a[href="#search"]').forEach(function (a) {
-      a.addEventListener('click', function (e) {
-        e.preventDefault();
-        var hdr = document.querySelector('.hdr'), top = f.getBoundingClientRect().top + window.scrollY - (hdr ? hdr.offsetHeight : 0) - 16;
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-        setTimeout(function () { openCal('in', f.querySelector('[data-cal="in"]'), true); }, narrow.matches ? 450 : 0);
-      });
+      a.addEventListener('click', function (e) { e.preventDefault(); goToForm(); });
     });
 
     function ageSelect(i) {
@@ -729,6 +791,14 @@
       hC.value = ages.join(';');
       hC.disabled = !st.kids.length;
       show('guests', plural(st.adults, 'взрослый', 'взрослых', 'взрослых') + (st.kids.length ? ', ' + plural(st.kids.length, 'ребёнок', 'ребёнка', 'детей') : ''));
+    }
+    function query() {
+      var q = new URLSearchParams();
+      q.set(P.date || 'date', inp.value);
+      q.set(P.nights || 'nights', hN.value);
+      q.set(P.adults || 'adults', hA.value);
+      if (st.kids.length) q.set(P.children || 'children-age', hC.value);
+      return q;
     }
     function missingAge() {
       var bad = null;
@@ -768,16 +838,33 @@
       closeCal(false);
       if (missingAge()) { openPop(true); agesBox.querySelector('select.is-err').focus(); return; }
       syncDates();
-      var q = new URLSearchParams();
-      q.set(P.date || 'date', inp.value);
-      q.set(P.nights || 'nights', hN.value);
-      q.set(P.adults || 'adults', hA.value);
-      if (st.kids.length) q.set(P.children || 'children-age', hC.value);
+      var q = query();
       reachGoal(f.getAttribute('data-goal-submit') || 'ny_search', { date: inp.value, nights: +hN.value, adults: st.adults, children: st.kids.length });
+      if (tlModal) { tlModal(q, 'Свободные номера', f.querySelector('.tls__go')); return; }
+      // Окна нет (не создана страница «Бронирование») — переход в модуль бронирования.
       // «;» в возрастах детей оставляем как есть — так передаёт и виджет TravelLine
-      var url = f.action + (f.action.indexOf('?') === -1 ? '?' : '&') + q.toString().replace(/%3B/g, ';');
-      window.location.href = url;
+      window.location.href = f.action + (f.action.indexOf('?') === -1 ? '?' : '&') + q.toString().replace(/%3B/g, ';');
     });
+
+    // Для окна бронирования: параметры поиска (null — не указан возраст детей, показываем поле) и подпись
+    tlsApi = {
+      query: function () {
+        closeCal(false);
+        if (missingAge()) {
+          goToForm(function () { openPop(true); var s = agesBox.querySelector('select.is-err'); if (s) s.focus({ preventScroll: true }); });
+          return null;
+        }
+        syncDates();
+        return query();
+      },
+      summary: function () {
+        var a = parse(inp.value), b = parse(outp.value);
+        var d = function (t) { var x = new Date(t); return x.getUTCDate() + ' ' + MON[x.getUTCMonth()]; };
+        return d(a) + ' — ' + d(b) + ' · ' + plural(+hN.value, 'ночь', 'ночи', 'ночей') + ' · ' +
+          plural(st.adults, 'взрослый', 'взрослых', 'взрослых') + (st.kids.length ? ', ' + plural(st.kids.length, 'ребёнок', 'ребёнка', 'детей') : '');
+      },
+      focus: function () { goToForm(); }
+    };
 
     syncDates();
     syncGuests(true);

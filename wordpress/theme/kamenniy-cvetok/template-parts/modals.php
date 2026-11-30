@@ -81,3 +81,23 @@ $p1 = kc('phone1');
     </div>
   </div>
 </div>
+<?php if ($tl_src = kc_tl_embed_url()) : ?>
+
+<!-- Бронирование TravelLine: модуль открывается в окне, параметры — из строки поиска или карточки номера -->
+<div class="modal modal--tl" id="tl-modal" role="dialog" aria-modal="true" aria-labelledby="tlmTitle" data-src="<?php echo esc_url($tl_src); ?>" hidden>
+  <div class="modal__box tlm">
+    <div class="tlm__head">
+      <div class="tlm__hgroup">
+        <p class="eyebrow"><img src="<?php echo $mark; ?>" alt="" width="22" height="16">Онлайн-бронирование</p>
+        <h3 class="tlm__title" id="tlmTitle">Свободные номера</h3>
+        <p class="tlm__meta"><span id="tlmMeta"></span><button class="tlm__edit" type="button" id="tlmEdit">Изменить</button></p>
+      </div>
+      <button class="modal__close" type="button" data-close aria-label="Закрыть"><?php echo kc_icon('close'); ?></button>
+    </div>
+    <div class="tlm__body">
+      <div class="tlm__load" id="tlmLoad" role="status"><span class="tlm__spin" aria-hidden="true"></span>Загружаем цены и свободные номера…</div>
+      <iframe class="tlm__frame" id="tlmFrame" title="Модуль бронирования TravelLine" allow="payment"></iframe>
+    </div>
+  </div>
+</div>
+<?php endif; ?>

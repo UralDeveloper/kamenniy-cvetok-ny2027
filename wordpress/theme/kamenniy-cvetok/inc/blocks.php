@@ -273,8 +273,13 @@ function kc_tl_search_form(): string {
 /** Загрузчик TravelLine — только на страницах, где есть форма. */
 add_action('wp_footer', function () {
 	$embeds = $GLOBALS['kc_tl_embeds'] ?? [];
+	if ($embeds) kc_tl_loader($embeds);
+}, 30);
+
+/** Скрипт-загрузчик TravelLine (код из личного кабинета) с очередью команд. */
+function kc_tl_loader(array $embeds): void {
 	$ctx = trim((string) kc('tl_context'));
-	if (!$embeds || $ctx === '') return;
+	if ($ctx === '') return;
 	$q = [['setContext', $ctx, 'ru']];
 	if (!empty($embeds['booking'])) $q[] = ['embed', 'booking-form', ['container' => 'tl-booking-form']];
 	if (!empty($embeds['search'])) $q[] = ['embed', 'search-form', ['container' => 'tl-search-form']];
@@ -300,7 +305,59 @@ add_action('wp_footer', function () {
 })(window);
 </script>
 	<?php
-}, 30);
+}
+
+/**
+ * Адрес модуля бронирования для окна на лендинге: страница «Бронирование» в режиме ?kc_embed=1
+ * (только модуль TravelLine, без шапки и подвала). Пусто — окна нет, кнопки ведут по ссылкам как раньше.
+ */
+function kc_tl_embed_url(): string {
+	if (trim((string) kc('tl_context')) === '') return '';
+	$page = get_page_by_path('booking');
+	if (!$page || $page->post_status !== 'publish' || !has_block('kc/tl-form', $page)) return '';
+	return add_query_arg('kc_embed', '1', get_permalink($page));
+}
+
+/** Страница «Бронирование» с ?kc_embed=1 — голый документ с модулем TravelLine для окна на лендинге. */
+add_action('template_redirect', function () {
+	if (empty($_GET['kc_embed']) || !is_page()) return; // phpcs:ignore WordPress.Security.NonceVerification
+	$page = get_page_by_path('booking');
+	if (!$page || get_queried_object_id() !== $page->ID || trim((string) kc('tl_context')) === '') return;
+	header('X-Robots-Tag: noindex, nofollow');
+	?><!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title><?php echo esc_html(get_the_title($page)); ?></title>
+<style>
+html,body{margin:0;background:#fff}
+body{padding:8px 0 24px}
+/* Плашки акций TravelLine уже есть на основной странице — в окне не дублируем */
+.tl-widgets-container,.x-tl-booking-widget-container{display:none!important}
+</style>
+</head>
+<body>
+<div id="tl-booking-form"><noindex><a href="https://www.travelline.ru/products/tl-hotel/" rel="nofollow" target="_blank">TravelLine</a></noindex></div>
+<script>
+/* Сообщаем окну на лендинге, что модуль загрузился, — оно убирает заставку */
+(function () {
+  var box = document.getElementById('tl-booking-form'), done = false;
+  function ready() { if (done) return; done = true; try { parent.postMessage('kc-tl-ready', location.origin); } catch (e) {} }
+  new MutationObserver(function () {
+    var f = box.querySelector('iframe');
+    if (f && !f.kcSeen) { f.kcSeen = true; f.addEventListener('load', ready); setTimeout(ready, 4000); }
+  }).observe(box, { childList: true, subtree: true });
+  setTimeout(ready, 12000);
+})();
+</script>
+<?php kc_tl_loader(['booking' => true]); ?>
+</body>
+</html>
+<?php
+	exit;
+});
 
 /** Спрайт иконок для превью карусели в редакторе (на сайте он в шапке). */
 function kc_editor_sprite(): string {
