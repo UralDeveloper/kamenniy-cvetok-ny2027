@@ -1,0 +1,76 @@
+# Каменный цветок — «Новый год 2027» на WordPress (локальная среда)
+# Запуск: ./setup.sh   (первый раз — установит WP, тему и контент)
+name: kc-ny2027
+
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-kc_wp}
+      MARIADB_USER: ${DB_USER:-kc_wp}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?задайте DB_ROOT_PASSWORD в .env}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:php8.3-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WP_PORT:-8090}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME:-kc_wp}
+      WORDPRESS_DB_USER: ${DB_USER:-kc_wp}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', '${WP_ENV:-local}');
+        define('KC_SMTP_HOST', '${SMTP_HOST:-mailpit}');
+        define('KC_SMTP_PORT', ${SMTP_PORT:-1025});
+        define('KC_SMTP_USER', '${SMTP_USER:-}');
+        define('KC_SMTP_PASS', '${SMTP_PASS:-}');
+        define('KC_SMTP_SECURE', '${SMTP_SECURE:-}');
+        define('KC_MAIL_FROM', '${MAIL_FROM:-noreply@kamenniy-cvetok.ru}');
+    volumes:
+      - wp:/var/www/html
+      - ./theme/kamenniy-cvetok:/var/www/html/wp-content/themes/kamenniy-cvetok
+      - ./php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
+
+  # wp-cli для установки и импорта: docker compose run --rm cli wp ...
+  cli:
+    image: wordpress:cli-php8.3
+    profiles: ["tools"]
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME:-kc_wp}
+      WORDPRESS_DB_USER: ${DB_USER:-kc_wp}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+      HOME: /tmp
+    volumes:
+      - wp:/var/www/html
+      - ./theme/kamenniy-cvetok:/var/www/html/wp-content/themes/kamenniy-cvetok
+      - ./import:/import:ro
+      - ../img/rooms:/import-rooms:ro
+
+  # Ловушка писем: все письма с формы заявки видны на http://localhost:8091
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_PORT:-8091}:8025"
+
+volumes:
+  db:
+  wp:
