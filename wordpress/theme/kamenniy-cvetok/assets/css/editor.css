@@ -1,0 +1,26 @@
+/* Редактор WordPress: превью блоков страницы во всю ширину, как на сайте. */
+.editor-styles-wrapper { padding: 0 !important; background: var(--paper, #F7F3EA); }
+.editor-styles-wrapper .is-root-container { padding: 0 !important; }
+.editor-styles-wrapper .wp-block[data-type^="kc/"] { max-width: none !important; margin: 0 !important; }
+
+/* Анимации появления на сайте запускает main.js — в редакторе показываем сразу */
+.editor-styles-wrapper .reveal { opacity: 1 !important; transform: none !important; }
+
+/* Кнопки и ссылки в превью не срабатывают — клик выделяет блок */
+.kc-block a, .kc-block button, .kc-block input, .kc-block label { pointer-events: none; }
+.kc-block .hdr, .kc-block .sticky { display: none; }
+.kc-block .components-placeholder, .kc-block .components-spinner { margin: 40px auto; }
+
+/* Заглушка пустого блока и пометки для редактора */
+.kc-ph {
+	margin: 0; padding: 28px 32px; border: 2px dashed #C9BFA9; background: #FBF8F1;
+	font: 15px/1.5 "Golos Text", system-ui, sans-serif; color: #5C5648; text-align: center;
+}
+.kc-ph b { color: #0F2A24; font-size: 17px; }
+.kc-ph--note { border-width: 1px; padding: 12px 20px; font-size: 13px; background: #fff; }
+
+/* Обычные блоки WordPress между разделами лендинга — по ширине контента */
+.editor-styles-wrapper .is-root-container > .wp-block:not([data-type^="kc/"]) {
+	max-width: 760px; margin-left: auto !important; margin-right: auto !important; padding: 0 20px;
+	font-family: "Golos Text", system-ui, sans-serif;
+}

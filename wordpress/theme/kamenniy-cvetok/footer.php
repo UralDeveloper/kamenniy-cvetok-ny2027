@@ -15,7 +15,7 @@ $p1 = kc('phone1'); $p2 = kc('phone2');
       <?php endforeach; ?>
     </nav>
   </div>
-  <?php if (is_front_page()) : ?>
+  <?php if (kc_is_landing()) : ?>
   <div class="wrap ftr__map">
     <div class="ftr__map-frame" id="ftrMap" data-ll="<?php echo esc_attr(kc('map_ll')); ?>" data-addr="<?php echo esc_attr(wp_strip_all_tags(kc('address'))); ?>" role="region" aria-label="Отель «Каменный цветок» на карте"></div>
     <div class="ftr__map-card">

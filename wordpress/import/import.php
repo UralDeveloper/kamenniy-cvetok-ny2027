@@ -91,7 +91,12 @@ function kc_import_page(string $slug, string $title, string $content = '', strin
 	if ($template) update_post_meta($id, '_wp_page_template', $template);
 	return $id;
 }
-$front = kc_import_page('new-year', 'Новый год 2027');
+$front = kc_import_page('new-year', 'Новый год 2027', kc_default_page_content());
+// Страница из прошлой версии темы — пустая: заполняем блоками по умолчанию (дальше правится в редакторе)
+if (trim((string) get_post_field('post_content', $front)) === '') {
+	wp_update_post(['ID' => $front, 'post_content' => kc_default_page_content()]);
+	$log('Главная: добавлены блоки страницы');
+}
 kc_import_page('credits', 'Источники фото',
 	'<!-- wp:paragraph --><p>Фото номеров и логотип — отеля «Каменный цветок». Часть остальных кадров — временные фото с Wikimedia Commons под свободными лицензиями (CC BY / CC BY-SA); ниже — авторы и лицензии.</p><!-- /wp:paragraph -->',
 	'page-credits.php');

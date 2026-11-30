@@ -1,14 +1,22 @@
 <?php
 /**
- * Промостраница «Новый год 2027». Блоки — template-parts/sections/*.php.
+ * Главная. Если на главной — страница из блоков «Каменный цветок» (Страницы → Новый год 2027),
+ * выводим её как лендинг; если главная — лента записей, показываем набор блоков по умолчанию.
  */
 defined('ABSPATH') || exit;
+
+if (is_singular() && !kc_is_landing()) { // статическая главная без наших блоков — как обычная страница
+	get_template_part('page');
+	return;
+}
 get_header();
 ?>
-<main>
+<main class="kc-landing">
 <?php
-foreach (['hero', 'rooms', 'mood', 'tariffs', 'program', 'banquet', 'jan1', 'active', 'terms', 'early', 'afisha', 'final'] as $kc_section) {
-	get_template_part('template-parts/sections/' . $kc_section);
+if (is_singular()) {
+	while (have_posts()) { the_post(); the_content(); }
+} else {
+	echo do_blocks(kc_default_page_content()); // phpcs:ignore WordPress.Security.EscapeOutput
 }
 ?>
 </main>

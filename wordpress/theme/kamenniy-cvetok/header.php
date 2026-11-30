@@ -12,7 +12,7 @@
 
 <a class="skip" href="<?php echo esc_url(kc_anchor('tariffs')); ?>">Перейти к тарифам</a>
 
-<header class="hdr<?php echo is_front_page() ? '' : ' is-solid hdr--page'; ?>" id="hdr">
+<header class="hdr<?php echo kc_is_landing() ? '' : ' is-solid hdr--page'; ?>" id="hdr">
   <div class="wrap hdr__in">
     <a class="hdr__logo" href="<?php echo esc_url(is_front_page() ? kc('main_url') : home_url('/')); ?>" aria-label="Каменный цветок — на главную">
       <img class="hdr__logo-light" src="<?php echo esc_url(KC_URI . '/assets/img/logo-light.png'); ?>" alt="Каменный цветок" width="44" height="50">

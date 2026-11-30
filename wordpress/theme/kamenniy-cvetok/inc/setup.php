@@ -23,18 +23,27 @@ add_action('wp_enqueue_scripts', function () {
 		'analytics' => ['ymId' => kc('ym_id') !== '' ? (int) kc('ym_id') : null, 'debug' => wp_get_environment_type() !== 'production'],
 		'leadUrl'   => esc_url_raw(rest_url('kc/v1/lead')),
 	];
-	if (is_front_page()) {
+	if (kc_is_landing()) {
 		$data['rooms']  = kc_rooms_for_js();
 		$data['afisha'] = kc_afisha_for_js();
 	}
 	wp_add_inline_script('kc-main', 'window.KC=' . wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ';', 'before');
 
-	// Лишнее для лендинга
-	wp_dequeue_style('wp-block-library');
+	// Стили стандартных блоков WordPress — только если на странице есть такие блоки (абзац, картинка…)
+	if (!kc_has_core_blocks()) wp_dequeue_style('wp-block-library');
 	wp_dequeue_style('wp-block-library-theme');
 	wp_dequeue_style('global-styles');
 	wp_dequeue_style('classic-theme-styles');
 }, 20);
+
+/** На странице есть блоки, кроме наших kc/*? */
+function kc_has_core_blocks(): bool {
+	if (!is_singular()) return false;
+	foreach (parse_blocks((string) get_post()->post_content) as $b) {
+		if ($b['blockName'] && !str_starts_with($b['blockName'], 'kc/')) return true;
+	}
+	return false;
+}
 
 add_action('init', function () {
 	remove_action('wp_head', 'print_emoji_detection_script', 7);

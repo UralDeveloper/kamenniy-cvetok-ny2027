@@ -87,5 +87,5 @@ function kc_plural(int $n, string $one, string $few, string $many): string {
 
 /** Ссылки разделов меню: на главной — якорь, на других страницах — главная + якорь. */
 function kc_anchor(string $id): string {
-	return is_front_page() ? '#' . $id : home_url('/#' . $id);
+	return kc_is_landing() ? '#' . $id : home_url('/#' . $id);
 }
