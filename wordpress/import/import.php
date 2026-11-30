@@ -83,19 +83,35 @@ if (!get_posts(['post_type' => 'kc_day', 'post_status' => 'any', 'numberposts' =
 	$log('Афиша: добавлены дни');
 }
 
+/* ---------- Картинки разделов → Медиатека (чтобы менять их в редакторе страницы) ---------- */
+$n = kcn_import_media();
+if ($n) $log("Медиатека: загружено картинок темы — $n");
+
 /* ---------- Страницы ---------- */
+kses_remove_filters(); // разметка блоков — как есть (импорт запускает администратор)
 function kc_import_page(string $slug, string $title, string $content = '', string $template = ''): int {
 	$p = get_page_by_path($slug);
 	if ($p) return $p->ID;
-	$id = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $title, 'post_content' => $content]);
+	$id = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $title, 'post_content' => wp_slash($content)]);
 	if ($template) update_post_meta($id, '_wp_page_template', $template);
 	return $id;
 }
 $front = kc_import_page('new-year', 'Новый год 2027', kc_default_page_content());
-// Страница из прошлой версии темы — пустая: заполняем блоками по умолчанию (дальше правится в редакторе)
-if (trim((string) get_post_field('post_content', $front)) === '') {
-	wp_update_post(['ID' => $front, 'post_content' => kc_default_page_content()]);
-	$log('Главная: добавлены блоки страницы');
+$content = (string) get_post_field('post_content', $front);
+if (trim($content) === '') {
+	// Страница из прошлой версии темы — пустая: заполняем разделами по умолчанию
+	wp_update_post(['ID' => $front, 'post_content' => wp_slash(kc_default_page_content())]);
+	$log('Главная: добавлены разделы страницы');
+} elseif (str_contains($content, '<!-- wp:kc/') && !str_contains($content, 'kc-sec')) {
+	// Страница на блоках прошлой версии (kc/hero, kc/rooms…) → стандартные блоки Gutenberg с теми же текстами
+	foreach (parse_blocks($content) as $b) {
+		foreach (['menu_title' => 'menu_title', 'menu_text' => 'menu_text', 'menu_pdf' => 'menu_pdf', 'rooms_tour' => 'rooms_tour', 'bq_date' => 'menu_eyebrow'] as $from => $to) {
+			if (isset($b['attrs'][$from]) && get_theme_mod('kc_' . $to, null) === null) set_theme_mod('kc_' . $to, $b['attrs'][$from]);
+		}
+	}
+	update_post_meta($front, '_kc_blocks_v1', wp_slash($content)); // копия на всякий случай
+	wp_update_post(['ID' => $front, 'post_content' => wp_slash(kc_native_convert($content))]);
+	$log('Главная: блоки прошлой версии переведены на стандартные блоки Gutenberg');
 }
 kc_import_page('credits', 'Источники фото',
 	'<!-- wp:paragraph --><p>Фото номеров и логотип — отеля «Каменный цветок». Часть остальных кадров — временные фото с Wikimedia Commons под свободными лицензиями (CC BY / CC BY-SA); ниже — авторы и лицензии.</p><!-- /wp:paragraph -->',

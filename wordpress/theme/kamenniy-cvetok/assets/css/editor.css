@@ -1,44 +1,112 @@
-/* Редактор WordPress: превью блоков страницы во всю ширину, как на сайте. */
-.editor-styles-wrapper { padding: 0 !important; background: var(--paper, #F7F3EA); }
+/*
+ * Холст редактора страниц: разделы из стандартных блоков выглядят как на сайте.
+ * Подключается вместе с main.css только внутрь холста (iframe). Значки ico-* и стили кнопок
+ * дописываются автоматически из main.css и спрайта (inc/blocks.php → kc_editor_dynamic_css).
+ */
+.editor-styles-wrapper { padding: 0 !important; background: var(--paper, #fffdf9); font-family: var(--f-body); color: var(--ink); }
 .editor-styles-wrapper .is-root-container { padding: 0 !important; }
-.editor-styles-wrapper .wp-block[data-type^="kc/"] { max-width: none !important; margin: 0 !important; }
+.editor-styles-wrapper .is-root-container > .wp-block { max-width: none; margin-top: 0; margin-bottom: 0; }
 
-/* Анимации появления на сайте запускает main.js — в редакторе показываем сразу */
+/* Заголовок страницы (в админке) — скромной плашкой над лендингом */
+.editor-styles-wrapper .editor-visual-editor__post-title-wrapper { margin: 0 !important; padding: 18px 24px; background: #fff; border-bottom: 1px solid var(--line); }
+.editor-styles-wrapper .editor-post-title { max-width: none; margin: 0 !important; font: 600 20px/1.3 var(--f-body); color: var(--ink-2); }
+
+/* Анимации появления запускает main.js на сайте — в редакторе всё видно сразу */
 .editor-styles-wrapper .reveal { opacity: 1 !important; transform: none !important; }
+.editor-styles-wrapper .hero__poster img { animation: none; }
 
-/* Кнопки и ссылки в превью не срабатывают — клик выделяет блок */
-.kc-block a, .kc-block button, .kc-block input, .kc-block label { pointer-events: none; }
-.kc-block .hdr, .kc-block .sticky { display: none; }
-.kc-block .components-placeholder, .kc-block .components-spinner { margin: 40px auto; }
+/* Изображения: у блока есть обёртка <figure> — она повторяет место картинки */
+.editor-styles-wrapper .kc-sec figure.wp-block-image { margin: 0; }
+.editor-styles-wrapper .kc-sec figure.wp-block-image > img,
+.editor-styles-wrapper .kc-sec figure.wp-block-image > div > img { display: block; width: 100%; height: 100% !important; object-fit: cover; }
+.editor-styles-wrapper .program__bg > figure, .editor-styles-wrapper .jan1__bg > figure,
+.editor-styles-wrapper .early__bg > figure, .editor-styles-wrapper .final__bg > figure,
+.editor-styles-wrapper .tariff__media > figure, .editor-styles-wrapper .infra__img > figure { height: 100%; }
+.editor-styles-wrapper .act > figure { position: absolute; inset: 0; z-index: -2; }
+.editor-styles-wrapper .banquet__main > img { aspect-ratio: 4/5; border-radius: inherit; }
+.editor-styles-wrapper .banquet__inset > img { aspect-ratio: 1; border-radius: inherit; }
+.editor-styles-wrapper .banquet__main, .editor-styles-wrapper .banquet__inset { overflow: hidden; }
+.editor-styles-wrapper .kc-sec figure.final__mark > img { height: auto !important; object-fit: contain; }
+.editor-styles-wrapper .mood__item figcaption, .editor-styles-wrapper .jan1__cards figcaption { margin: 0; text-align: left; }
+.editor-styles-wrapper .mood__item figcaption strong { display: block; font-family: var(--f-display); font-size: 30px; font-weight: 600; line-height: 1.05; color: #fff; margin-bottom: 6px; }
 
-/* Заглушка пустого блока и пометки для редактора */
+/* Баннер: картинки для планшета и телефона — миниатюрами в углу */
+.editor-styles-wrapper .hero__poster > figure.hero__img { height: 100%; }
+.editor-styles-wrapper .hero__poster > figure.hero__img > img { object-position: 100% 50%; }
+@media (max-width: 640px) {
+	.editor-styles-wrapper .hero__poster > figure.hero__img { height: auto; }
+	.editor-styles-wrapper .hero__poster > figure.hero__img > img { height: auto !important; aspect-ratio: 1073/744; object-position: 50% 50%; }
+}
+.editor-styles-wrapper .hero__poster > .hero__img-s, .editor-styles-wrapper .hero__poster > .hero__img-m {
+	position: absolute; z-index: 4; top: 16px; width: 150px; height: auto; padding: 6px 6px 24px;
+	background: rgba(8, 18, 31, .82); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+.editor-styles-wrapper .hero__poster > .hero__img-s { right: 180px; }
+.editor-styles-wrapper .hero__poster > .hero__img-m { right: 16px; }
+.editor-styles-wrapper .hero__poster > .hero__img-s > img, .editor-styles-wrapper .hero__poster > .hero__img-m > img { height: 70px !important; border-radius: 7px; }
+.editor-styles-wrapper .hero__poster > .hero__img-s::after, .editor-styles-wrapper .hero__poster > .hero__img-m::after {
+	position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font: 600 11px/1 var(--f-body); color: #fff; letter-spacing: .04em;
+}
+.editor-styles-wrapper .hero__poster > .hero__img-s::after { content: "Планшет"; }
+.editor-styles-wrapper .hero__poster > .hero__img-m::after { content: "Телефон"; }
+
+/* Кнопки: вид даёт обёртка блока (классы и стили темы), внутренняя ссылка — без своего оформления */
+.editor-styles-wrapper .kc-sec .wp-block-button { display: inline-flex; }
+.editor-styles-wrapper .kc-sec .wp-block-button__link {
+	display: inline; width: auto; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 0 !important;
+	background: none !important; box-shadow: none !important; color: inherit !important; font: inherit !important; text-decoration: none; cursor: text;
+}
+.editor-styles-wrapper .kc-sec .wp-block-buttons { gap: 12px; }
+.editor-styles-wrapper .kc-sec .wp-block-button[class*="ico-end-"] > .wp-block-button__link::after { width: 18px; height: 18px; margin-left: 10px; vertical-align: -3px; transition: transform .25s var(--ease); }
+.editor-styles-wrapper .kc-sec .wp-block-button[class*="ico-end-"]:hover > .wp-block-button__link::after { transform: translateX(3px); }
+.editor-styles-wrapper .kc-unwrap { display: block; }
+.editor-styles-wrapper .kc-unwrap > .btn--block { display: flex; width: 100%; }
+
+/* Абзац-ссылка «−10% на тариф…» на первом экране */
+.editor-styles-wrapper .hero__promo { color: inherit; }
+.editor-styles-wrapper .hero__promo a { display: flex; align-items: center; gap: 16px; color: inherit; text-decoration: none; }
+
+/* Надзаголовок — с маркой, места на банкете — с полосой, легенда афиши — с квадратиками */
+.editor-styles-wrapper .eyebrow::before { content: ""; width: 22px; height: 16px; flex: none; background: url(../img/mark-color.png) center / contain no-repeat; }
+.editor-styles-wrapper .seats[class*="fill-"]::before { content: ""; flex: none; width: 120px; height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--gold), var(--ruby)); }
+.editor-styles-wrapper .legend li::before { content: ""; width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.editor-styles-wrapper .legend li.lg--tour::before { background: var(--gold); }
+.editor-styles-wrapper .legend li.lg--base::before { background: #fff; border: 1.5px solid var(--pine-600); }
+.editor-styles-wrapper .legend li.lg--tour, .editor-styles-wrapper .legend li.lg--base { background: none; border: 0; width: auto; height: auto; border-radius: 0; }
+
+/* Условия: значок в плашке, как на сайте */
+.editor-styles-wrapper .term[class*="icobox-term__ico"]::before {
+	width: 22px; height: 22px; padding: 12px; box-sizing: content-box; border-radius: 14px; background-color: var(--pine-600);
+	-webkit-mask-origin: content-box; mask-origin: content-box; -webkit-mask-clip: content-box; mask-clip: content-box;
+	outline: 1px solid var(--line); outline-offset: -1px;
+}
+.editor-styles-wrapper .term--warn[class*="icobox-term__ico"]::before { background-color: var(--warn); }
+.editor-styles-wrapper .infra__body[class*="icobox-ico"]::after { content: ""; position: absolute; top: -26px; left: 24px; width: 52px; height: 52px; border-radius: 16px; background: var(--pine-900); box-shadow: 0 8px 20px -8px rgba(15, 42, 36, .6); }
+.editor-styles-wrapper .infra__body[class*="icobox-ico"]::before { position: absolute; z-index: 1; top: -13px; left: 37px; width: 26px; height: 26px; background-color: var(--gold-2); }
+.editor-styles-wrapper .infra__item--accent .infra__body[class*="icobox-ico"]::after { background: var(--gold); }
+.editor-styles-wrapper .infra__item--accent .infra__body[class*="icobox-ico"]::before { background-color: var(--pine-950); }
+.editor-styles-wrapper .act__body::before { display: block; width: 28px; height: 28px; margin-bottom: 14px; background-color: var(--gold-2); }
+
+/* Таблица сравнения: строки как на сайте; жирный текст в первой ячейке — подсвеченная строка */
+.editor-styles-wrapper .compare table { width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed; }
+.editor-styles-wrapper .compare th, .editor-styles-wrapper .compare td { padding: 14px 22px; border: 0; border-top: 1px solid var(--line-2); font-size: 15px; text-align: center; }
+.editor-styles-wrapper .compare th:first-child, .editor-styles-wrapper .compare td:first-child { width: 44%; text-align: left; }
+.editor-styles-wrapper .compare thead { border: 0; }
+.editor-styles-wrapper .compare thead th { background: var(--pine-900); color: #fff; font-weight: 600; font-size: 14px; letter-spacing: .04em; border-top: 0; }
+.editor-styles-wrapper .compare thead th:nth-child(2) { color: var(--gold-2); }
+.editor-styles-wrapper .compare tr:has(td:first-child strong) { background: rgba(207, 169, 87, .08); }
+.editor-styles-wrapper .compare td:first-child strong { font-weight: 400; }
+.editor-styles-wrapper .compare td:not(:first-child) { font-weight: 700; color: #0a8a66; }
+.editor-styles-wrapper .compare figcaption { display: none; }
+
+/* Номера и афиша: содержимое из разделов админки, в редакторе — только просмотр */
+.editor-styles-wrapper .kc-dynblock a, .editor-styles-wrapper .kc-dynblock button { pointer-events: none; }
+.editor-styles-wrapper .kc-dynblock .components-placeholder, .editor-styles-wrapper .kc-dynblock .components-spinner { margin: 40px auto; }
 .kc-ph {
-	margin: 0; padding: 28px 32px; border: 2px dashed #C9BFA9; background: #FBF8F1;
+	margin: 0; padding: 28px 32px; border: 2px dashed #C9BFA9; border-radius: 16px; background: #FBF8F1;
 	font: 15px/1.5 "Golos Text", system-ui, sans-serif; color: #5C5648; text-align: center;
 }
 .kc-ph b { color: #0F2A24; font-size: 17px; }
-.kc-ph--note { border-width: 1px; padding: 12px 20px; font-size: 13px; background: #fff; }
 
-/* Обычные блоки WordPress между разделами лендинга — по ширине контента */
-.editor-styles-wrapper .is-root-container > .wp-block:not([data-type^="kc/"]) {
-	max-width: 760px; margin-left: auto !important; margin-right: auto !important; padding: 0 20px;
-	font-family: "Golos Text", system-ui, sans-serif;
-}
-
-/* Правка прямо на превью */
-.kc-block kc-t[data-f] { pointer-events: auto; cursor: text; outline: 1px dashed transparent; outline-offset: 3px; border-radius: 2px; transition: outline-color .15s, background-color .15s; }
-.kc-block kc-t[data-f]:hover { outline-color: rgba(212, 162, 76, .9); }
-.kc-block kc-t[data-f]:focus { outline: 2px solid #D4A24C; background-color: rgba(212, 162, 76, .08); }
-.kc-block kc-t[data-f]:empty::before { content: "…"; opacity: .5; }
-.kc-imgbtn {
-	position: absolute; top: 12px; right: 12px; z-index: 6; pointer-events: auto !important; cursor: pointer;
-	padding: 8px 14px; border: 0; border-radius: 999px; background: rgba(15, 42, 36, .85); color: #fff;
-	font: 600 13px/1 "Golos Text", system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
-}
-.kc-imgbtn { opacity: 0; transition: opacity .15s, background-color .15s; }
-.kc-imghost:hover > .kc-imgbtn, .kc-imgbtn:focus-visible, .kc-block.is-selected .kc-imgbtn { opacity: 1; }
-.kc-imgbtn:hover { background: #D4A24C; color: #0F2A24; }
-.kc-imgbtn--bg { top: 16px; right: 16px; }
-.kc-preview { transition: opacity .2s; }
-.kc-preview.is-loading { opacity: .6; }
-.kc-loading { display: flex; align-items: center; justify-content: center; min-height: 240px; background: #FBF8F1; }
+/* Разделы, которые на сайте сейчас скрыты (акция выключена, нет номеров/афиши), видны и в редакторе */
+.editor-styles-wrapper .is-root-container > .wp-block:not(.kc-sec) { max-width: 760px; margin-left: auto; margin-right: auto; padding-left: 20px; padding-right: 20px; }

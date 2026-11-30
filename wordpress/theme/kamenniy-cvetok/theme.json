@@ -1,0 +1,37 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": false,
+		"color": {
+			"defaultPalette": false,
+			"defaultGradients": false,
+			"defaultDuotone": false,
+			"customGradient": false,
+			"duotone": [],
+			"palette": [
+				{ "slug": "pine", "name": "Хвоя (тёмно-зелёный)", "color": "#0f2a24" },
+				{ "slug": "pine-light", "name": "Хвоя светлая", "color": "#2a6150" },
+				{ "slug": "gold", "name": "Золото", "color": "#cfa957" },
+				{ "slug": "gold-light", "name": "Золото светлое", "color": "#e6c887" },
+				{ "slug": "ruby", "name": "Рубин", "color": "#de486b" },
+				{ "slug": "night", "name": "Ночь", "color": "#0d1a2b" },
+				{ "slug": "ink", "name": "Текст", "color": "#17201c" },
+				{ "slug": "ink-soft", "name": "Текст второстепенный", "color": "#4b5752" },
+				{ "slug": "snow", "name": "Снег", "color": "#f5f2eb" },
+				{ "slug": "paper", "name": "Бумага", "color": "#fffdf9" },
+				{ "slug": "white", "name": "Белый", "color": "#ffffff" }
+			]
+		},
+		"typography": {
+			"defaultFontSizes": false,
+			"fontSizes": [],
+			"fontFamilies": [
+				{ "slug": "body", "name": "Golos Text (основной)", "fontFamily": "\"Golos Text\", system-ui, sans-serif" },
+				{ "slug": "display", "name": "Cormorant Garamond (заголовки)", "fontFamily": "\"Cormorant Garamond\", Georgia, serif" }
+			]
+		},
+		"spacing": { "blockGap": null, "margin": false, "padding": false },
+		"layout": {}
+	}
+}

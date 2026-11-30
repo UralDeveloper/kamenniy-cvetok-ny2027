@@ -1,142 +1,251 @@
 <?php
 /**
- * Блоки страницы для редактора WordPress (Страницы → Изменить).
- * Каждый раздел kc_fields() с ключом 'block' — отдельный блок «kc/<раздел>»:
- * поля раздела = атрибуты блока, правятся в панели справа, превью — настоящая вёрстка темы.
+ * Редактор страниц (Gutenberg): стили темы на холсте, стили кнопок, паттерны разделов
+ * и два своих блока — «Карусель номеров» и «Календарь афиши» (их содержимое — из разделов админки).
+ * Сама страница собирается из стандартных блоков — см. inc/native.php.
  */
 defined('ABSPATH') || exit;
 
-/** Блоки: имя → раздел настроек. */
-function kc_blocks(): array {
-	$out = [];
-	foreach (kc_fields() as $sid => $sec) {
-		if (!empty($sec['block'])) $out['kc/' . $sid] = $sid;
-	}
-	return $out;
-}
-
-/** Атрибуты блока из полей раздела. */
-function kc_block_attributes(string $sid): array {
-	$attrs = [];
-	foreach (kc_fields()[$sid]['fields'] as $key => $f) {
-		$attrs[$key] = match ($f[0]) {
-			'checkbox' => ['type' => 'boolean', 'default' => (bool) $f[2]],
-			'number'   => ['type' => 'number', 'default' => (int) $f[2]],
-			default    => ['type' => 'string', 'default' => (string) $f[2]],
-		};
-	}
-	return $attrs;
-}
-
 add_filter('block_categories_all', function ($cats) {
-	array_unshift($cats, ['slug' => 'kc', 'title' => 'Каменный цветок — блоки страницы', 'icon' => null]);
+	array_unshift($cats, ['slug' => 'kc', 'title' => 'Каменный цветок', 'icon' => null]);
 	return $cats;
 });
 
+/* ---------- Свои блоки: данные из «Номера» и «Афиша» ---------- */
 add_action('init', function () {
 	wp_register_script('kc-blocks', KC_URI . '/assets/js/blocks.js',
-		['wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-api-fetch', 'wp-data', 'wp-editor'],
+		['wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-hooks', 'wp-dom-ready'],
 		filemtime(KC_DIR . '/assets/js/blocks.js'), true);
+	wp_add_inline_script('kc-blocks', 'window.KC_ED=' . wp_json_encode([
+		'rooms'  => admin_url('edit.php?post_type=kc_room'),
+		'afisha' => admin_url('edit.php?post_type=kc_day'),
+		'site'   => admin_url('customize.php?autofocus[panel]=kc_page'),
+	], JSON_UNESCAPED_SLASHES) . ';', 'before');
 
-	$meta = [];
-	foreach (kc_blocks() as $name => $sid) {
-		$sec = kc_fields()[$sid];
-		register_block_type($name, [
-			'api_version'     => 3,
-			'title'           => $sec['title'],
-			'description'     => $sec['desc'] ?? '',
-			'category'        => 'kc',
-			'icon'            => $sec['block'],
-			'attributes'      => kc_block_attributes($sid),
-			'supports'        => ['html' => false, 'className' => false, 'customClassName' => false],
-			'editor_script'   => 'kc-blocks',
-			'render_callback' => fn($attrs) => kc_render_block($sid, (array) $attrs),
-		]);
-		$fields = [];
-		foreach ($sec['fields'] as $key => $f) {
-			$fields[] = ['key' => $key, 'type' => $f[0], 'label' => $f[1], 'help' => wp_strip_all_tags($f[3] ?? '')];
-		}
-		$meta[] = [
-			'name' => $name, 'title' => $sec['title'], 'desc' => $sec['desc'] ?? '', 'icon' => $sec['block'],
-			'attributes' => kc_block_attributes($sid), 'fields' => $fields,
-		];
-	}
-	wp_add_inline_script('kc-blocks', 'window.KC_BLOCKS=' . wp_json_encode([
-		'blocks'  => $meta,
-		'imgBase' => KC_URI . '/assets/img/',
-		'links'   => [
-			'rooms'  => admin_url('edit.php?post_type=kc_room'),
-			'afisha' => admin_url('edit.php?post_type=kc_day'),
-			'site'   => admin_url('customize.php?autofocus[panel]=kc_page'),
+	$common = ['api_version' => 3, 'category' => 'kc', 'editor_script' => 'kc-blocks',
+		'supports' => ['html' => false, 'multiple' => false, 'reusable' => false, 'className' => false, 'customClassName' => false]];
+	register_block_type('kc/rooms', $common + [
+		'title'           => 'Карусель номеров',
+		'description'     => 'Карточки номеров из раздела «Номера» админки.',
+		'icon'            => 'admin-home',
+		'attributes'      => [
+			'btnMore' => ['type' => 'string', 'default' => 'Подробнее'],
+			'btnBook' => ['type' => 'string', 'default' => 'Выбрать номер'],
 		],
-	], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ';', 'before');
+		'render_callback' => fn($a) => kc_rooms_block((array) $a),
+	]);
+	register_block_type('kc/afisha', $common + [
+		'title'           => 'Календарь афиши',
+		'description'     => 'Вкладки дней и события из раздела «Афиша» админки.',
+		'icon'            => 'calendar-alt',
+		'render_callback' => fn() => kc_afisha_block(),
+	]);
+
+	// Стили кнопки (панель «Стили»): классы темы btn--gold, btn--glass, btn--outline, btn--pine
+	foreach (['gold' => 'Золотая', 'glass' => 'Прозрачная', 'line' => 'Контурная', 'pine' => 'Тёмная'] as $name => $label) {
+		register_block_style('core/button', ['name' => $name, 'label' => $label, 'is_default' => $name === 'pine']);
+	}
 });
 
-/** Превью в редакторе (REST-запрос рендера блока)? */
-function kc_is_editor_preview(): bool {
+function kc_is_rest(): bool {
 	return defined('REST_REQUEST') && REST_REQUEST;
 }
 
-/** Вывод блока: атрибуты → шаблон раздела. */
-function kc_render_block(string $sid, array $attrs): string {
-	$GLOBALS['kc_block_stack'][] = $attrs;
-	ob_start();
-	get_template_part('template-parts/sections/' . $sid);
-	$html = trim(ob_get_clean());
-	array_pop($GLOBALS['kc_block_stack']);
-	// значения блока доступны модальным окнам, которые выводятся после содержимого
-	$GLOBALS['kc_page_vals'] = array_merge($GLOBALS['kc_page_vals'], $attrs);
-
-	if (kc_is_editor_preview()) {
-		if ($html === '') {
-			$why = [
-				'rooms'  => 'Нет опубликованных номеров — добавьте их в разделе «Номера».',
-				'afisha' => 'Нет дней афиши — добавьте их в разделе «Афиша».',
-				'early'  => 'Акция выключена: Внешний вид → Настроить → Бронирование, акция… На сайте блок не показывается.',
-			];
-			return '<div class="kc-ph"><b>' . esc_html(kc_fields()[$sid]['title']) . '</b><br>' . esc_html($why[$sid] ?? 'Блок пуст.') . '</div>';
-		}
-		static $sprite = false;
-		$pre = '';
-		if (!$sprite) { $sprite = true; // иконки нужны превью: в редакторе нет шапки темы со спрайтом
-			ob_start(); get_template_part('template-parts/icons'); $pre = ob_get_clean();
-		}
-		if ($sid === 'afisha') $html .= '<div class="kc-ph kc-ph--note">Календарь заполняется днями из раздела «Афиша» — на сайте здесь появятся вкладки дней.</div>';
-		return $pre . $html;
+/** Карусель номеров: карточки + точки. На сайте вставляется в раздел как есть. */
+function kc_rooms_block(array $a): string {
+	$rooms = kc_get_rooms();
+	if (!$rooms) {
+		return kc_is_rest() ? '<div class="kc-ph"><b>Карусель номеров</b><br>Нет опубликованных номеров — добавьте их в разделе «Номера». На сайте раздел скрыт.</div>' : '';
 	}
-	return $html;
+	$more = wp_kses_post($a['btnMore'] ?? 'Подробнее');
+	$book = wp_kses_post($a['btnBook'] ?? 'Выбрать номер');
+	ob_start(); ?>
+<div class="carousel" id="roomsCarousel" tabindex="0" aria-label="Карусель номеров">
+      <ul class="carousel__track">
+        <?php foreach ($rooms as $r) :
+          $slug = esc_attr($r['slug']);
+          $cover = $r['photos'][$r['cover']]['s'] ?? '';
+          $np = count($r['photos']);
+        ?>
+        <li class="room">
+          <button class="room__media" type="button" data-room="<?php echo $slug; ?>" aria-label="<?php echo esc_attr(wp_strip_all_tags($r['name'])); ?>: фото и описание">
+            <?php if ($cover) : ?><img src="<?php echo esc_url($cover); ?>" alt="<?php echo esc_attr(wp_strip_all_tags($r['name'])); ?>" loading="lazy" width="640" height="427"><?php endif; ?>
+            <?php if ($np) : ?><span class="room__count"><?php echo (int) $np; ?> фото</span><?php endif; ?>
+          </button>
+          <div class="room__body"><h3><?php echo wp_kses_post($r['cardTitle']); ?></h3>
+          <p class="room__desc"><?php echo wp_kses_post($r['short']); ?></p>
+          <p class="room__meta">
+            <?php if ($r['guests']) : ?><span><?php echo kc_icon('users'); ?>до&nbsp;<?php echo (int) $r['guests'] . ' ' . kc_plural($r['guests'], 'гостя', 'гостей', 'гостей'); ?></span><?php endif; ?>
+            <?php if ($r['area'] !== '') : ?><span><?php echo kc_icon('area'); ?><?php echo esc_html($r['area']); ?>&nbsp;м²</span><?php endif; ?>
+            <?php if ($r['rooms']) : ?><span><?php echo kc_icon('bed'); ?><?php echo (int) $r['rooms']; ?>&nbsp;<?php echo esc_html($r['roomsWord']); ?></span><?php endif; ?>
+          </p>
+          <div class="room__acts">
+            <button class="btn btn--outline" type="button" data-room="<?php echo $slug; ?>" data-goal="ny_room_view"><?php echo $more; ?></button>
+            <a class="btn btn--pine" data-book="room:<?php echo $slug; ?>" data-goal="ny_book_room" href="<?php echo esc_url(kc_booking_url('room:' . $r['slug'])); ?>"><?php echo $book; ?></a>
+          </div></div>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+    <div class="carousel__dots" id="roomsDots" aria-hidden="true"></div>
+<?php
+	$html = trim(ob_get_clean());
+	if (kc_is_rest()) return kc_editor_sprite() . '<div class="kc-dyn">' . $html . '</div>';
+	return '<!--kc-raw-->' . $html . '<!--/kc-raw-->';
 }
 
-/* ---------- Стили темы внутри редактора ---------- */
-// Только внутрь холста редактора (iframe): снаружи стили темы испортили бы интерфейс WordPress
+/** Календарь афиши: вкладки дней строит main.js из данных раздела «Афиша». */
+function kc_afisha_block(): string {
+	if (kc_is_rest()) {
+		$n = count(kc_afisha_for_js());
+		return '<div class="kc-ph"><b>Календарь афиши</b><br>' . ($n
+			? esc_html("Дней в афише: $n. Вкладки дней и события появятся здесь на сайте; правятся в разделе «Афиша».")
+			: 'Нет дней афиши — добавьте их в разделе «Афиша». На сайте раздел скрыт.') . '</div>';
+	}
+	return '<!--kc-raw--><div class="days" role="tablist" aria-label="Дни афиши" id="days"></div>
+    <div class="day-panel" id="dayPanel" role="tabpanel" aria-live="polite"></div><!--/kc-raw-->';
+}
+
+/** Спрайт иконок для превью карусели в редакторе (на сайте он в шапке). */
+function kc_editor_sprite(): string {
+	static $done = false;
+	if ($done) return '';
+	$done = true;
+	ob_start();
+	get_template_part('template-parts/icons');
+	return ob_get_clean();
+}
+
+/* ---------- Паттерны: каждый раздел и страница целиком ---------- */
+add_action('init', function () {
+	// паттерны нужны только редактору (админка и REST-запросы)
+	$uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+	if (!is_admin() && !str_contains($uri, '/wp-json/') && !isset($_GET['rest_route']) && !(defined('WP_CLI') && WP_CLI)) return;
+	register_block_pattern_category('kc', ['label' => 'Каменный цветок']);
+	foreach (kc_native_sections() as $sid => $fn) {
+		$sec = kc_fields()[$sid];
+		register_block_pattern('kc/' . $sid, [
+			'title'       => 'Раздел: ' . $sec['title'],
+			'description' => $sec['desc'] ?? '',
+			'categories'  => ['kc'],
+			'content'     => kc_native_section_markup($sid),
+		]);
+	}
+	register_block_pattern('kc/landing', [
+		'title'       => 'Лендинг «Новый год 2027» целиком',
+		'description' => 'Все разделы страницы по порядку.',
+		'categories'  => ['kc'],
+		'postTypes'   => ['page'],
+		'blockTypes'  => ['core/post-content'],
+		'content'     => kc_default_page_content(),
+	]);
+}, 20);
+
+/* ---------- Стили темы внутри холста редактора ---------- */
+// Только внутрь холста (iframe): снаружи стили темы испортили бы интерфейс WordPress
 add_action('enqueue_block_assets', function () {
 	if (!is_admin() || wp_should_load_block_editor_scripts_and_styles()) return;
 	wp_enqueue_style('kc-fonts', 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Golos+Text:wght@400;500;600;700&display=swap', [], null);
 	wp_enqueue_style('kc-main', KC_URI . '/assets/css/main.css', [], filemtime(KC_DIR . '/assets/css/main.css'));
 	wp_enqueue_style('kc-editor', KC_URI . '/assets/css/editor.css', ['kc-main'], filemtime(KC_DIR . '/assets/css/editor.css'));
+	wp_add_inline_style('kc-editor', kc_editor_dynamic_css());
 });
 
-/* ---------- Лендинг: страница собрана из наших блоков ---------- */
+/**
+ * CSS холста, который выводится из файлов темы: значки-пометки ico-* (маски из спрайта)
+ * и стили кнопок (правила .btn/.btn--* из main.css для обёртки блока «Кнопка»).
+ */
+function kc_editor_dynamic_css(): string {
+	$key = 'kc_editor_css_' . md5(filemtime(KC_DIR . '/assets/css/main.css') . filemtime(KC_DIR . '/template-parts/icons.php') . filemtime(__FILE__) . count(kc_get_rooms()) . kc('phone1') . kc('phone2'));
+	$css = get_transient($key);
+	if ($css !== false) return $css;
+
+	// Иконки: базовый вид значка-пометки, затем форма каждого значка из спрайта
+	// значок в конце кнопки рисуется на её ссылке: ::after обёртки блока занят рамкой выделения редактора
+	$css = '.editor-styles-wrapper [class*="ico-"]::before,.editor-styles-wrapper :not(.wp-block-button)[class*="ico-end-"]::after,.editor-styles-wrapper .wp-block-button[class*="ico-end-"]>.wp-block-button__link::after{display:inline-block;flex:none;width:1.15em;height:1.15em;vertical-align:-.2em;background-color:currentColor}' . "\n";
+	$sprite = (string) file_get_contents(KC_DIR . '/template-parts/icons.php');
+	preg_match_all('~<symbol id="i-([\w-]+)" viewBox="([^"]+)">(.*?)</symbol>~s', $sprite, $mm, PREG_SET_ORDER);
+	foreach ($mm as [, $name, $vb, $body]) {
+		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' . $vb . '">' . str_replace('currentColor', '#000', $body) . '</svg>';
+		$url = 'url("data:image/svg+xml,' . rawurlencode($svg) . '")';
+		$css .= ".editor-styles-wrapper .ico-$name::before,.editor-styles-wrapper :not(.wp-block-button).ico-end-$name::after,.editor-styles-wrapper .wp-block-button.ico-end-$name>.wp-block-button__link::after{content:\"\";-webkit-mask:$url center/contain no-repeat;mask:$url center/contain no-repeat}\n";
+	}
+	// Правила main.css, переписанные под разметку блоков в редакторе:
+	//   .btn → обёртка блока «Кнопка», .btn--gold → стиль «Золотая»…;
+	//   dt/dd/b/span/li… → также элементы с пометкой as-dt, as-dd…;
+	//   svg → значок-пометка ico-* (псевдоэлемент; цвет значка = цвет фона маски).
+	$map = ['gold' => 'gold', 'glass' => 'glass', 'outline' => 'line', 'pine' => 'pine'];
+	$ico = ':is([class*="ico-"])';
+	$rewrite = function (string $sel) use ($map, $ico): array {
+		$out = []; $is_svg = false;
+		foreach (explode(',', $sel) as $s) {
+			$s = trim($s);
+			if (preg_match('/^(dl|dt|dd|b|span|li|ul|div)$/', $s)) { // сброс по тегу — без веса, чтобы не перебивать правила разделов
+				$out[] = '~:where(.editor-styles-wrapper) :where(' . $s . ($s === 'b' ? ',strong' : '') . ',.as-' . $s . ')';
+				continue;
+			}
+			$o = preg_replace_callback('/\.btn--(gold|glass|outline|pine)(?![\w-])/', fn($m) => '.is-style-' . $map[$m[1]], $s);
+			$o = preg_replace('/\.btn(?![\w-])/', '.wp-block-button', $o);
+			$o = preg_replace_callback('/(?<![\w.#:\[(-])(dl|dt|dd|b|span|li|ul|div)(?![\w-])/', fn($m) => ':is(' . $m[1] . ($m[1] === 'b' ? ',strong' : '') . ',.as-' . $m[1] . ')', $o);
+			if (preg_match('/^(.*?)(\s+|>)svg(:\w+)?$/', $o, $m)) {
+				$is_svg = true;
+				$pre = $m[1] . ($m[3] ?? '');
+				foreach (['::before', '::after'] as $pe) { $out[] = "$pre $ico$pe"; $out[] = "$pre$ico$pe"; }
+				continue;
+			}
+			if (str_contains($o, 'svg')) continue;
+			if ($o !== $s) $out[] = $o;
+		}
+		return [array_map(fn($x) => $x[0] === '~' ? substr($x, 1) : '.editor-styles-wrapper ' . $x, $out), $is_svg];
+	};
+	$walk = function (string $chunk) use ($rewrite): string {
+		$o = '';
+		preg_match_all('~([^{}]+)\{([^{}]*)\}~', $chunk, $rr, PREG_SET_ORDER);
+		foreach ($rr as [, $sel, $body]) {
+			$sel = trim($sel);
+			if ($sel === '' || $sel[0] === '@' || str_contains($sel, '::')) continue;
+			// редактор ставит каждому блоку position:relative — возвращаем позиционирование из темы
+			if (preg_match('/(?:^|;)\s*position:\s*(absolute|sticky|static)/', $body, $pm)) {
+				$o .= '.editor-styles-wrapper :is(' . $sel . ').block-editor-block-list__block{position:' . $pm[1] . "}\n";
+			}
+			[$sels, $is_svg] = $rewrite($sel);
+			if (!$sels) continue;
+			if ($is_svg) { // у значка-маски цвет — это фон; рамки, фон и отступы значка не переносим
+				$decl = [];
+				foreach (explode(';', $body) as $d) {
+					if (!str_contains($d, ':')) continue;
+					[$k, $v] = array_map('trim', explode(':', $d, 2));
+					if ($k === 'color') $decl[] = "background-color:$v";
+					elseif (in_array($k, ['width', 'height', 'margin-top', 'margin-bottom', 'margin-right', 'margin-left', 'transform', 'transition', 'opacity'], true)) $decl[] = "$k:$v";
+				}
+				if (!$decl) continue;
+				$body = implode(';', $decl);
+			}
+			$o .= implode(',', $sels) . "{{$body}}\n";
+		}
+		return $o;
+	};
+	$main = (string) file_get_contents(KC_DIR . '/assets/css/main.css');
+	$media = '';
+	$rest = preg_replace_callback('~@media([^{]+)\{((?:[^{}]*\{[^{}]*\})*\s*)\}~', function ($m) use ($walk, &$media) {
+		$in = $walk($m[2]);
+		if ($in !== '') $media .= '@media' . $m[1] . "{\n$in}\n";
+		return '';
+	}, $main);
+	$css .= $walk($rest) . $media;
+	// телефоны после «Остались вопросы?» в финальном разделе
+	$ph = trim(kc('phone1') . (kc('phone2') ? ' · ' . kc('phone2') : ''));
+	$css .= '.editor-styles-wrapper .final__phones::after{content:" ' . addcslashes($ph, '"\\') . '";color:var(--gold-2)}' . "\n";
+	// подпись «N категорий номеров —» перед текстом в разделе «Номера»
+	$n = count(kc_get_rooms());
+	$css .= '.editor-styles-wrapper .kc-rooms-count::before{content:"' . $n . '\00a0' . kc_plural($n, 'категория', 'категории', 'категорий') . ' номеров\00a0— "}' . "\n";
+	set_transient($key, $css, DAY_IN_SECONDS);
+	return $css;
+}
+
+/* ---------- Лендинг: страница из разделов «Каменный цветок» ---------- */
 function kc_is_landing($post = null): bool {
 	if ($post === null && !is_singular()) return is_front_page(); // главная без статической страницы — набор по умолчанию
 	$post = get_post($post);
-	return $post && str_contains((string) $post->post_content, '<!-- wp:kc/');
+	return $post && str_contains((string) $post->post_content, 'kc-sec');
 }
-
-/** Разметка страницы по умолчанию — все блоки по порядку. */
-function kc_default_page_content(): string {
-	return implode("\n\n", array_map(fn($n) => '<!-- wp:' . $n . ' /-->', array_keys(kc_blocks())));
-}
-
-/* Панель справа (вне холста): поле «фото» */
-add_action('enqueue_block_editor_assets', function () {
-	wp_add_inline_style('wp-edit-blocks', '
-		.kc-imgfield{margin-bottom:20px}
-		.kc-imgfield__label{margin:0 0 8px;font-size:11px;font-weight:500;text-transform:uppercase}
-		.kc-imgfield__img{display:block;width:100%;max-height:160px;object-fit:cover;border-radius:2px;margin-bottom:8px;background:#eee}
-		.kc-imgfield__none{margin:0 0 8px;color:#757575;font-style:italic}
-		.kc-imgfield__btns{display:flex;flex-wrap:wrap;gap:6px}
-		.kc-hint{margin:0;padding:12px 14px;border-radius:4px;background:#FBF3E2;border-left:3px solid #D4A24C;font-size:13px;line-height:1.5}
-		.kc-hint b{display:block;margin-bottom:4px}
-	');
-});

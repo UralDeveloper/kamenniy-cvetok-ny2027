@@ -36,11 +36,21 @@ add_action('wp_enqueue_scripts', function () {
 	wp_dequeue_style('classic-theme-styles');
 }, 20);
 
-/** На странице есть блоки, кроме наших kc/*? */
+// Стили стандартных блоков, которые WordPress подключает по ходу вывода: разделы лендинга
+// оформлены стилями темы, поэтому на лендинге они не нужны (если нет блоков вне разделов)
+add_action('wp_footer', function () {
+	if (!kc_is_landing() || kc_has_core_blocks()) return;
+	foreach (wp_styles()->queue as $h) {
+		if (str_starts_with($h, 'wp-block-')) wp_dequeue_style($h);
+	}
+}, 1);
+
+/** На странице есть стандартные блоки вне разделов лендинга (разделы оформлены стилями темы)? */
 function kc_has_core_blocks(): bool {
 	if (!is_singular()) return false;
 	foreach (parse_blocks((string) get_post()->post_content) as $b) {
-		if ($b['blockName'] && !str_starts_with($b['blockName'], 'kc/')) return true;
+		if (!$b['blockName'] || str_starts_with($b['blockName'], 'kc/')) continue;
+		if (!str_contains(' ' . ($b['attrs']['className'] ?? '') . ' ', ' kc-sec ')) return true;
 	}
 	return false;
 }

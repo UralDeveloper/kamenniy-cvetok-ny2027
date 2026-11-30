@@ -12,7 +12,7 @@ $p1 = kc('phone1');
 <div class="modal" id="menu-modal" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
   <div class="modal__box">
     <button class="modal__close" type="button" data-close aria-label="Закрыть"><?php echo kc_icon('close'); ?></button>
-    <p class="eyebrow"><img src="<?php echo $mark; ?>" alt="" width="22" height="16"><?php kc_e('bq_date'); ?></p>
+    <p class="eyebrow"><img src="<?php echo $mark; ?>" alt="" width="22" height="16"><?php kc_e('menu_eyebrow'); ?></p>
     <h3 class="h3" id="menuTitle"><?php kc_e('menu_title'); ?></h3>
     <div class="modal__text"><?php echo wp_kses_post(wpautop(kc('menu_text'))); ?></div>
     <div class="modal__acts">
