@@ -11,7 +11,26 @@ function kc_icon(string $name): string {
 
 /** Вывод HTML из настроек (уже очищен wp_kses_post при сохранении — чистим ещё раз на выводе). */
 function kc_e(string $key): void {
-	echo wp_kses_post(kc($key));
+	echo kc_ed($key, wp_kses_post(kc($key))); // phpcs:ignore WordPress.Security.EscapeOutput
+}
+
+/** Строка многострочного поля (пункт списка, ячейка «a | b») — с пометкой для правки на странице. */
+function kc_line(string $key, int $line, string $html, ?int $part = null): string {
+	return kc_ed($key, wp_kses_post($html), $line, $part);
+}
+
+/**
+ * Правка прямо на превью в редакторе: поле текущего блока оборачивается в <kc-t data-f="ключ">.
+ * На сайте ничего не добавляется — разметка как была.
+ */
+function kc_ed(string $key, string $html, ?int $line = null, ?int $part = null): string {
+	if (!function_exists('kc_is_editor_preview') || !kc_is_editor_preview()) return $html;
+	$top = end($GLOBALS['kc_block_stack']);
+	if (!is_array($top) || !array_key_exists($key, $top)) return $html; // общее поле сайта — правится в «Настроить»
+	$a = ' data-f="' . esc_attr($key) . '" data-t="' . esc_attr(kc_field($key)[0] ?? 'text') . '"';
+	if ($line !== null) $a .= ' data-i="' . $line . '"';
+	if ($part !== null) $a .= ' data-p="' . $part . '"';
+	return '<kc-t' . $a . '>' . $html . '</kc-t>';
 }
 
 /** tel:-ссылка из номера. */
@@ -61,7 +80,7 @@ function kc_eyebrow(string $key, bool $light = false): void {
 		'<p class="eyebrow%s"><img src="%s" alt="" width="22" height="16">%s</p>',
 		$light ? ' eyebrow--light' : '',
 		esc_url(KC_URI . '/assets/img/mark-color.png'),
-		wp_kses_post($v)
+		kc_ed($key, wp_kses_post($v))
 	);
 }
 

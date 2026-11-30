@@ -17,7 +17,7 @@ $chips_ico = ['bed', 'cup', 'layers', 'glass', 'fire'];
   <div class="wrap hero__in">
     <ul class="hero__chips">
       <?php foreach (kc_lines('hero_chips') as $i => $chip) : ?>
-      <li><?php echo kc_icon($chips_ico[$i] ?? 'star'); ?><?php echo wp_kses_post($chip); ?></li>
+      <li><?php echo kc_icon($chips_ico[$i] ?? 'star'); ?><?php echo kc_line('hero_chips', $i, $chip); ?></li>
       <?php endforeach; ?>
     </ul>
     <div class="hero__actions">

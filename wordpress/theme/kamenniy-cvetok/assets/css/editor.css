@@ -24,3 +24,21 @@
 	max-width: 760px; margin-left: auto !important; margin-right: auto !important; padding: 0 20px;
 	font-family: "Golos Text", system-ui, sans-serif;
 }
+
+/* Правка прямо на превью */
+.kc-block kc-t[data-f] { pointer-events: auto; cursor: text; outline: 1px dashed transparent; outline-offset: 3px; border-radius: 2px; transition: outline-color .15s, background-color .15s; }
+.kc-block kc-t[data-f]:hover { outline-color: rgba(212, 162, 76, .9); }
+.kc-block kc-t[data-f]:focus { outline: 2px solid #D4A24C; background-color: rgba(212, 162, 76, .08); }
+.kc-block kc-t[data-f]:empty::before { content: "…"; opacity: .5; }
+.kc-imgbtn {
+	position: absolute; top: 12px; right: 12px; z-index: 6; pointer-events: auto !important; cursor: pointer;
+	padding: 8px 14px; border: 0; border-radius: 999px; background: rgba(15, 42, 36, .85); color: #fff;
+	font: 600 13px/1 "Golos Text", system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+.kc-imgbtn { opacity: 0; transition: opacity .15s, background-color .15s; }
+.kc-imghost:hover > .kc-imgbtn, .kc-imgbtn:focus-visible, .kc-block.is-selected .kc-imgbtn { opacity: 1; }
+.kc-imgbtn:hover { background: #D4A24C; color: #0F2A24; }
+.kc-imgbtn--bg { top: 16px; right: 16px; }
+.kc-preview { transition: opacity .2s; }
+.kc-preview.is-loading { opacity: .6; }
+.kc-loading { display: flex; align-items: center; justify-content: center; min-height: 240px; background: #FBF8F1; }

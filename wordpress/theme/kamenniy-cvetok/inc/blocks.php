@@ -35,7 +35,7 @@ add_filter('block_categories_all', function ($cats) {
 
 add_action('init', function () {
 	wp_register_script('kc-blocks', KC_URI . '/assets/js/blocks.js',
-		['wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n'],
+		['wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-api-fetch', 'wp-data', 'wp-editor'],
 		filemtime(KC_DIR . '/assets/js/blocks.js'), true);
 
 	$meta = [];
@@ -136,5 +136,7 @@ add_action('enqueue_block_editor_assets', function () {
 		.kc-imgfield__img{display:block;width:100%;max-height:160px;object-fit:cover;border-radius:2px;margin-bottom:8px;background:#eee}
 		.kc-imgfield__none{margin:0 0 8px;color:#757575;font-style:italic}
 		.kc-imgfield__btns{display:flex;flex-wrap:wrap;gap:6px}
+		.kc-hint{margin:0;padding:12px 14px;border-radius:4px;background:#FBF3E2;border-left:3px solid #D4A24C;font-size:13px;line-height:1.5}
+		.kc-hint b{display:block;margin-bottom:4px}
 	');
 });

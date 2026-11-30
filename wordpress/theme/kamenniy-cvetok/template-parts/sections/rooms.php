@@ -9,7 +9,7 @@ $n = count($rooms);
       <div>
         <?php kc_eyebrow('rooms_eyebrow'); ?>
         <h2 class="h2"><?php kc_e('rooms_title'); ?></h2>
-        <p class="sec__lead"><?php echo esc_html($n . "\u{00A0}" . kc_plural($n, 'категория', 'категории', 'категорий') . ' номеров'); ?>&nbsp;— <?php echo wp_kses_post(mb_strtolower(mb_substr(kc('rooms_lead'), 0, 1)) . mb_substr(kc('rooms_lead'), 1)); ?></p>
+        <p class="sec__lead"><?php echo esc_html($n . "\u{00A0}" . kc_plural($n, 'категория', 'категории', 'категорий') . ' номеров'); ?>&nbsp;— <?php echo kc_ed('rooms_lead', wp_kses_post(mb_strtolower(mb_substr(kc('rooms_lead'), 0, 1)) . mb_substr(kc('rooms_lead'), 1))); ?></p>
       </div>
       <div class="carousel__nav">
         <button class="round" type="button" data-car="prev" aria-label="Предыдущие номера"><?php echo kc_icon('left'); ?></button>

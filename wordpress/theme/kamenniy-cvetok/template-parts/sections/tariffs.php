@@ -1,13 +1,13 @@
 <?php defined('ABSPATH') || exit;
 $kc_tariff_list = function (string $key) {
-	foreach (kc_lines($key) as $line) {
+	foreach (kc_lines($key) as $i => $line) {
 		[$mod, $text] = kc_list_item($line);
 		if ($mod === 'off') {
-			echo '<li class="is-off">' . kc_icon('minus') . wp_kses_post($text) . '</li>';
+			echo '<li class="is-off">' . kc_icon('minus') . kc_line($key, $i, $text) . '</li>';
 		} elseif ($mod === 'extra') {
-			echo '<li class="is-extra">' . kc_icon('check') . '<span>' . wp_kses_post($text) . '</span></li>';
+			echo '<li class="is-extra">' . kc_icon('check') . '<span>' . kc_line($key, $i, $text) . '</span></li>';
 		} else {
-			echo '<li>' . kc_icon('check') . wp_kses_post($text) . '</li>';
+			echo '<li>' . kc_icon('check') . kc_line($key, $i, $text) . '</li>';
 		}
 	}
 };
@@ -35,7 +35,7 @@ $cmp_head = kc_split(kc('cmp_head'));
           <div class="tariff__foot">
             <p class="tariff__price"><?php kc_e('t1_price'); ?></p>
             <button class="btn btn--gold btn--block" type="button" data-open="lead-modal" data-lead="banquet" data-goal="ny_book_tariff_banquet"><?php kc_e('t1_btn'); ?><?php echo kc_icon('arrow'); ?></button>
-            <p class="tariff__note"><?php echo kc('t1_note') !== '' ? wp_kses_post(kc('t1_note')) : '&nbsp;'; ?></p>
+            <p class="tariff__note"><?php echo kc('t1_note') !== '' ? kc_ed('t1_note', wp_kses_post(kc('t1_note'))) : '&nbsp;'; ?></p>
           </div>
         </div>
       </article>
@@ -61,13 +61,13 @@ $cmp_head = kc_split(kc('cmp_head'));
     <?php $rows = kc_lines('cmp_rows'); if ($rows) : ?>
     <div class="compare reveal" role="table" aria-label="Сравнение тарифов">
       <div class="compare__row compare__row--head" role="row">
-        <?php foreach (array_pad($cmp_head, 3, '') as $h) : ?><span role="columnheader"><?php echo wp_kses_post($h); ?></span><?php endforeach; ?>
+        <?php foreach (array_pad($cmp_head, 3, '') as $k => $h) : ?><span role="columnheader"><?php echo kc_line('cmp_head', 0, $h, $k); ?></span><?php endforeach; ?>
       </div>
-      <?php foreach ($rows as $row) :
+      <?php foreach ($rows as $ri => $row) :
         $hl = str_starts_with($row, '!');
         $c = array_pad(kc_split(ltrim($row, '! ')), 3, '');
       ?>
-      <div class="compare__row<?php echo $hl ? ' compare__row--hl' : ''; ?>" role="row"><span role="cell"><?php echo wp_kses_post($c[0]); ?></span><?php foreach ([1, 2] as $k) : $yes = $c[$k] === '+'; ?><span role="cell" class="<?php echo $yes ? 'y' : 'n'; ?>"><?php echo kc_icon($yes ? 'check' : 'minus'); ?><span class="screen-reader-text"><?php echo $yes ? 'входит' : 'не входит'; ?></span></span><?php endforeach; ?></div>
+      <div class="compare__row<?php echo $hl ? ' compare__row--hl' : ''; ?>" role="row"><span role="cell"><?php echo kc_line('cmp_rows', $ri, $c[0], 0); ?></span><?php foreach ([1, 2] as $k) : $yes = $c[$k] === '+'; ?><span role="cell" class="<?php echo $yes ? 'y' : 'n'; ?>"><?php echo kc_icon($yes ? 'check' : 'minus'); ?><span class="screen-reader-text"><?php echo $yes ? 'входит' : 'не входит'; ?></span></span><?php endforeach; ?></div>
       <?php endforeach; ?>
     </div>
     <?php endif; ?>

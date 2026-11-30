@@ -9,7 +9,7 @@ if (!kc('early_on')) return;
       <?php kc_eyebrow('early_eyebrow', true); ?>
       <h2 class="h2 h2--light"><?php kc_e('early_title'); ?></h2>
       <ul class="early__terms">
-        <?php foreach (kc_lines('early_terms') as $t) : ?><li><?php echo kc_icon('check'); ?><?php echo wp_kses_post($t); ?></li><?php endforeach; ?>
+        <?php foreach (kc_lines('early_terms') as $i => $t) : ?><li><?php echo kc_icon('check'); ?><?php echo kc_line('early_terms', $i, $t); ?></li><?php endforeach; ?>
       </ul>
       <button class="btn btn--gold btn--lg" type="button" data-open="lead-modal" data-lead="banquet" data-goal="ny_book_early"><?php kc_e('early_btn'); ?><?php echo kc_icon('arrow'); ?></button>
     </div>

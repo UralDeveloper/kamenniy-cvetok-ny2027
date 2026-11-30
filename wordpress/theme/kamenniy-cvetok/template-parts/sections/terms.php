@@ -9,8 +9,8 @@ $ico = [1 => 'cal', 2 => 'alert', 3 => 'swap', 4 => 'card', 5 => 'users', 6 => '
       <p class="sec__lead"><?php kc_e('trm_lead'); ?></p>
       <?php $days = kc_lines('trm_line'); if ($days) : ?>
       <div class="tour-line" aria-label="Схема дат тура">
-        <?php foreach ($days as $d) : $stop = str_starts_with($d, '!'); [$date, $label] = array_pad(kc_split(ltrim($d, '! ')), 2, ''); ?>
-        <div class="tour-line__day <?php echo $stop ? 'is-stop' : 'is-ok'; ?>"><b><?php echo esc_html($date); ?></b><span><?php echo wp_kses_post($label); ?></span></div>
+        <?php foreach ($days as $di => $d) : $stop = str_starts_with($d, '!'); [$date, $label] = array_pad(kc_split(ltrim($d, '! ')), 2, ''); ?>
+        <div class="tour-line__day <?php echo $stop ? 'is-stop' : 'is-ok'; ?>"><b><?php echo kc_ed('trm_line', esc_html($date), $di, 0); ?></b><span><?php echo kc_line('trm_line', $di, $label, 1); ?></span></div>
         <?php endforeach; ?>
       </div>
       <?php endif; ?>
