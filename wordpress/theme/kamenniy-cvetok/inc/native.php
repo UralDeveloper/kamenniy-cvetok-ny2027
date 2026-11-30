@@ -187,6 +187,35 @@ function kcs_hero(): array {
 	], 'kc-sec hero hero--banner', ['tag' => 'section', 'id' => 'top', 'name' => 'Первый экран']);
 }
 
+function kcs_search(): array {
+	return kcb_g([kcb_g([
+		kcb_g([kcb('kc/tl-form', ['mode' => 'search'])], 'tl-search__card'),
+	], 'wrap')], 'kc-sec tl-search', ['tag' => 'section', 'id' => 'search', 'name' => 'Поиск номеров (TravelLine)']);
+}
+
+/** Добавить раздел «Поиск номеров» под первый экран страницы, где его ещё нет (один раз на страницу). */
+function kc_native_add_search(int $post_id): bool {
+	$post = get_post($post_id);
+	if (!$post || get_post_meta($post_id, '_kc_tl_search_added', true)) return false;
+	$c = (string) $post->post_content;
+	if (!str_contains($c, 'kc-sec') || str_contains($c, 'wp:kc/tl-form')) return false;
+	$blocks = parse_blocks($c);
+	$out = []; $done = false;
+	foreach ($blocks as $b) {
+		$out[] = $b;
+		if (!$done && $b['blockName'] === 'core/group' && preg_match('/(^|\s)hero(\s|$)/', (string) ($b['attrs']['className'] ?? ''))) {
+			$out[] = ['blockName' => null, 'attrs' => [], 'innerBlocks' => [], 'innerHTML' => "\n\n", 'innerContent' => ["\n\n"]];
+			$out[] = kcs_search();
+			$done = true;
+		}
+	}
+	if (!$done) return false;
+	kses_remove_filters();
+	$r = wp_update_post(['ID' => $post_id, 'post_content' => wp_slash(serialize_blocks($out))], true);
+	update_post_meta($post_id, '_kc_tl_search_added', 1);
+	return !is_wp_error($r);
+}
+
 function kcs_rooms(): array {
 	$lead = kc('rooms_lead');
 	$lead = mb_strtolower(mb_substr($lead, 0, 1)) . mb_substr($lead, 1);

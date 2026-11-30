@@ -699,3 +699,15 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 /* Обычные блоки WordPress (абзац, картинка…), вставленные между разделами лендинга */
 .kc-landing > :not(section){max-width:760px;margin:48px auto;padding:0 20px;font-size:17px;line-height:1.6}
 .kc-landing > :not(section) img{max-width:100%;height:auto}
+
+/* Форма поиска TravelLine под первым экраном (модуль — iframe TravelLine) */
+.tl-search{background:var(--pine-950);padding:0 0 44px}
+.tl-search__card{min-height:102px;padding:12px 18px;border-radius:var(--r-lg);background:#fff;box-shadow:0 24px 48px -28px rgba(0,0,0,.7)}
+.tl-search__card .tl-container > noindex, .tl-search__card .tl-container > a{display:none}
+@media (max-width:640px){
+  .tl-search{padding:0 0 28px}
+  .tl-search__card{padding:8px 10px}
+}
+/* Страница «Бронирование» с модулем TravelLine — на всю ширину */
+.page-main .entry:has(#tl-booking-form){max-width:none}
+#tl-booking-form{min-height:480px}

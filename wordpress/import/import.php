@@ -113,6 +113,10 @@ if (trim($content) === '') {
 	wp_update_post(['ID' => $front, 'post_content' => wp_slash(kc_native_convert($content))]);
 	$log('Главная: блоки прошлой версии переведены на стандартные блоки Gutenberg');
 }
+// Форма поиска TravelLine под первым экраном — на странице, собранной до её появления (один раз)
+if (kc_native_add_search($front)) $log('Главная: добавлен раздел «Поиск номеров (TravelLine)»');
+// Страница модуля бронирования: сюда ведёт форма поиска TravelLine («Найти номер» → /booking/?date=…)
+kc_import_page('booking', 'Бронирование', '<!-- wp:kc/tl-form {"mode":"booking"} /-->');
 kc_import_page('credits', 'Источники фото',
 	'<!-- wp:paragraph --><p>Фото номеров и логотип — отеля «Каменный цветок». Часть остальных кадров — временные фото с Wikimedia Commons под свободными лицензиями (CC BY / CC BY-SA); ниже — авторы и лицензии.</p><!-- /wp:paragraph -->',
 	'page-credits.php');

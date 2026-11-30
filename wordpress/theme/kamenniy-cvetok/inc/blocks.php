@@ -20,6 +20,7 @@ add_action('init', function () {
 		'rooms'  => admin_url('edit.php?post_type=kc_room'),
 		'afisha' => admin_url('edit.php?post_type=kc_day'),
 		'site'   => admin_url('customize.php?autofocus[panel]=kc_page'),
+		'tl'     => admin_url('customize.php?autofocus[section]=kc_booking'),
 	], JSON_UNESCAPED_SLASHES) . ';', 'before');
 
 	$common = ['api_version' => 3, 'category' => 'kc', 'editor_script' => 'kc-blocks',
@@ -39,6 +40,14 @@ add_action('init', function () {
 		'description'     => 'Вкладки дней и события из раздела «Афиша» админки.',
 		'icon'            => 'calendar-alt',
 		'render_callback' => fn() => kc_afisha_block(),
+	]);
+
+	register_block_type('kc/tl-form', $common + [
+		'title'           => 'Форма TravelLine',
+		'description'     => 'Модуль бронирования TravelLine: строка поиска (даты, гости, «Найти номер») или форма бронирования целиком.',
+		'icon'            => 'search',
+		'attributes'      => ['mode' => ['type' => 'string', 'default' => 'search']],
+		'render_callback' => fn($a) => kc_tl_block((array) $a),
 	]);
 
 	// Стили кнопки (панель «Стили»): классы темы btn--gold, btn--glass, btn--outline, btn--pine
@@ -105,6 +114,62 @@ function kc_afisha_block(): string {
 	return '<!--kc-raw--><div class="days" role="tablist" aria-label="Дни афиши" id="days"></div>
     <div class="day-panel" id="dayPanel" role="tabpanel" aria-live="polite"></div><!--/kc-raw-->';
 }
+
+/* ---------- TravelLine: форма поиска / бронирования ---------- */
+/**
+ * Контейнер для модуля TravelLine. Сам модуль (iframe) подгружает их скрипт loader.js —
+ * тот же код установки, что на kamenniy-cvetok.ru; код интеграции — в настройках «Бронирование».
+ */
+function kc_tl_block(array $a): string {
+	$mode = ($a['mode'] ?? 'search') === 'booking' ? 'booking' : 'search';
+	if (kc_is_rest()) {
+		if (trim((string) kc('tl_context')) === '') {
+			return '<div class="kc-ph"><b>Форма TravelLine</b><br>Не указан код интеграции: Внешний вид → Настроить → «Бронирование, акция, заявки». На сайте форма не выводится.</div>';
+		}
+		if ($mode === 'booking') {
+			return '<div class="kc-ph"><b>Форма бронирования TravelLine</b><br>Здесь на сайте откроется модуль бронирования целиком: номера, тарифы, цены и оплата.</div>';
+		}
+		return '<div class="kc-tlmock" aria-hidden="true"><span><small>Заезд</small>дата</span><span><small>Выезд</small>дата</span><span><small>Гости</small>2 взрослых</span><b>Найти номер</b></div>'
+			. '<p class="kc-tlmock__note">Форма поиска TravelLine — на сайте здесь будет живая форма с календарём и ценами.</p>';
+	}
+	if (trim((string) kc('tl_context')) === '') return '';
+	$GLOBALS['kc_tl_embeds'][$mode] = true;
+	$id = $mode === 'booking' ? 'tl-booking-form' : 'tl-search-form';
+	$cls = $mode === 'booking' ? '' : ' class="tl-container"';
+	return '<!--kc-raw--><div id="' . $id . '"' . $cls . '><noindex><a href="https://www.travelline.ru/products/tl-hotel/" rel="nofollow" target="_blank">TravelLine</a></noindex></div><!--/kc-raw-->';
+}
+
+/** Загрузчик TravelLine — только на страницах, где есть форма. */
+add_action('wp_footer', function () {
+	$embeds = $GLOBALS['kc_tl_embeds'] ?? [];
+	$ctx = trim((string) kc('tl_context'));
+	if (!$embeds || $ctx === '') return;
+	$q = [['setContext', $ctx, 'ru']];
+	if (!empty($embeds['booking'])) $q[] = ['embed', 'booking-form', ['container' => 'tl-booking-form']];
+	if (!empty($embeds['search'])) $q[] = ['embed', 'search-form', ['container' => 'tl-search-form']];
+	?>
+<script>
+(function (w) {
+  var q = <?php echo wp_json_encode($q, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+  var h = ["ru-ibe.tlintegration.ru", "ibe.tlintegration.ru", "ibe.tlintegration.com"];
+  var t = w.travelline = (w.travelline || {}), ti = t.integration = (t.integration || {});
+  ti.__cq = ti.__cq ? ti.__cq.concat(q) : q;
+  if (!ti.__loader) {
+    ti.__loader = true;
+    var d = w.document, c = d.getElementsByTagName("head")[0] || d.getElementsByTagName("body")[0];
+    function e(s, f) { return function () { w.TL || (c.removeChild(s), f()); }; }
+    (function l(h) {
+      if (0 === h.length) return;
+      var s = d.createElement("script");
+      s.async = true; s.src = "https://" + h[0] + "/integration/loader.js";
+      s.onerror = s.onload = e(s, function () { l(h.slice(1, h.length)); });
+      c.appendChild(s);
+    })(h);
+  }
+})(window);
+</script>
+	<?php
+}, 30);
 
 /** Спрайт иконок для превью карусели в редакторе (на сайте он в шапке). */
 function kc_editor_sprite(): string {

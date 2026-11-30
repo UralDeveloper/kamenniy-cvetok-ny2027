@@ -1,4 +1,4 @@
-/* Редактор страниц: свои блоки «Карусель номеров» и «Календарь афиши», стили кнопки. */
+/* Редактор страниц: свои блоки «Карусель номеров», «Календарь афиши», «Форма TravelLine», стили кнопки. */
 (function (wp) {
   var el = wp.element.createElement;
   var be = wp.blockEditor;
@@ -41,6 +41,22 @@
         el(be.InspectorControls, null,
           linkPanel('Дни и события', 'Календарь строится из дней в разделе «Афиша».', links.afisha, 'Открыть «Афишу»')),
         el(SSR, { block: 'kc/afisha' }));
+    },
+    save: function () { return null; }
+  });
+  wp.blocks.registerBlockType('kc/tl-form', {
+    edit: function (p) {
+      var a = p.attributes;
+      return el('div', be.useBlockProps({ className: 'kc-dynblock' }),
+        el(be.InspectorControls, null,
+          el(C.PanelBody, { title: 'Форма' },
+            el(C.SelectControl, {
+              label: 'Что показать', value: a.mode, __nextHasNoMarginBottom: true,
+              options: [{ label: 'Строка поиска: даты, гости, «Найти номер»', value: 'search' }, { label: 'Форма бронирования целиком', value: 'booking' }],
+              onChange: function (v) { p.setAttributes({ mode: v }); }
+            })),
+          linkPanel('TravelLine', 'Код интеграции, адрес модуля и ID тарифов — в настройках «Бронирование, акция, заявки».', links.tl, 'Открыть настройки')),
+        el(SSR, { block: 'kc/tl-form', attributes: a }));
     },
     save: function () { return null; }
   });
