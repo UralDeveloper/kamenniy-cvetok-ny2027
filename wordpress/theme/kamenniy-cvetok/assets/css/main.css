@@ -879,3 +879,37 @@ html.tlm-open .tl-widgets-container,html.tlm-open .x-tl-booking-widget-container
 /* Страница «Бронирование» с модулем TravelLine — на всю ширину */
 .page-main .entry:has(#tl-booking-form){max-width:none}
 #tl-booking-form{min-height:480px}
+
+/* ---------- Меню банкета в окне «Посмотреть меню» (разметка — в Настроить → «Окна», поле «Окно меню: текст») ---------- */
+.modal__box:has(.kc-menu){width:min(720px,100%)}
+.kc-menu{margin-top:18px}
+.modal__box .kc-menu p{margin-top:0}
+.kc-menu__pill{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:rgba(207,169,87,.14);border:1px solid rgba(207,169,87,.6);color:var(--gold-ink)!important;font-weight:600;font-size:15px;line-height:1.3}
+.kc-menu__pill::before{content:"";flex:none;width:7px;height:12px;margin:-3px 2px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.kc-menu__sec{margin-top:30px}
+.kc-menu__h{display:flex;align-items:center;gap:16px;font-family:var(--f-display);font-weight:600;font-size:26px;line-height:1.15;letter-spacing:.06em;text-transform:uppercase;color:var(--pine-900);text-align:center;margin:0}
+.kc-menu__h::before,.kc-menu__h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.kc-menu__h::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.modal__box .kc-menu__note{margin-top:4px;text-align:center;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.kc-menu__list{margin:16px 0 0;padding:0;list-style:none}
+.kc-menu__list li{display:grid;grid-template-columns:1fr auto;gap:2px 20px;padding:12px 0;border-top:1px dashed var(--line)}
+.kc-menu__list li:first-child{border-top:0;padding-top:4px}
+.kc-menu__list b{font-weight:600;color:var(--ink);line-height:1.4}
+.kc-menu__w{grid-column:2;grid-row:1;align-self:start;white-space:nowrap;font-size:15px;font-weight:600;color:var(--gold-ink);line-height:1.5}
+.kc-menu__list i{grid-column:1/-1;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.kc-menu__list--pick b{font-weight:500}
+.kc-menu__list--pick li{grid-template-columns:auto 1fr}
+.kc-menu__list--pick li::before{content:"";width:7px;height:7px;margin-top:.6em;transform:rotate(45deg);background:var(--gold)}
+.modal__box .kc-menu__drinks{margin-top:14px;text-align:center;color:var(--ink-2)}
+.kc-menu__sec--extra{margin-top:36px;padding:24px 24px 10px;border-radius:var(--r-lg);background:var(--snow);border:1px solid var(--line-2)}
+.kc-menu__sec--extra .kc-menu__h{font-size:22px}
+.kc-menu + p{margin-top:22px!important;font-size:15px}
+@media (max-width:600px){
+  .modal__box:has(.kc-menu){padding:36px 18px 24px}
+  .kc-menu__h{font-size:21px;gap:10px;letter-spacing:.04em}
+  .kc-menu__sec--extra{padding:20px 14px 6px;margin-left:-4px;margin-right:-4px}
+  .kc-menu__sec--extra .kc-menu__h{font-size:19px}
+  .kc-menu__list li{gap:2px 12px}
+  .kc-menu__w{font-size:14px}
+  .kc-menu__list i{font-size:14px}
+}
