@@ -913,3 +913,18 @@ html.tlm-open .tl-widgets-container,html.tlm-open .x-tl-booking-widget-container
   .kc-menu__w{font-size:14px}
   .kc-menu__list i{font-size:14px}
 }
+/* Вкладки меню (строит main.js из .kc-menu__tab[data-tab]) */
+.modal:has(.kc-menu.has-tabs){place-items:start center;padding-top:max(20px,4vh)}
+.kc-menu__tabs{position:sticky;top:-40px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;margin:20px -4px 0;padding:12px 4px;background:var(--paper);border-bottom:1px solid var(--line-2)}
+.kc-menu__tabbtn{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink-2);font-size:15px;font-weight:600;line-height:1.2;transition:background .2s,color .2s,border-color .2s}
+.kc-menu__tabbtn:hover{border-color:var(--gold);color:var(--ink)}
+.kc-menu__tabbtn[aria-selected="true"]{background:var(--pine-900);border-color:var(--pine-900);color:var(--gold-3)}
+.kc-menu__tab[hidden]{display:none}
+.kc-menu__tab:focus{outline:0}
+.kc-menu__tab:focus-visible{outline:3px solid var(--gold);outline-offset:6px;border-radius:6px}
+.kc-menu.has-tabs .kc-menu__tab > .kc-menu__sec:first-child{margin-top:24px}
+.kc-menu.has-tabs .kc-menu__sec--extra{margin-top:24px}
+@media (max-width:600px){
+  .kc-menu__tabs{top:-36px;gap:6px}
+  .kc-menu__tabbtn{padding:8px 12px;font-size:14px}
+}

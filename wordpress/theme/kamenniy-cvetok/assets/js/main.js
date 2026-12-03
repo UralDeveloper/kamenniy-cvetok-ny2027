@@ -871,3 +871,59 @@
   });
 
 })();
+
+/* Меню банкета: разделы <div class="kc-menu__tab" data-tab="Название"> → вкладки. Без JS видно всё подряд. */
+(function () {
+  document.querySelectorAll('.kc-menu').forEach(function (menu, n) {
+    var panels = Array.prototype.slice.call(menu.querySelectorAll('.kc-menu__tab[data-tab]'));
+    if (panels.length < 2) return;
+    var list = document.createElement('div');
+    list.className = 'kc-menu__tabs';
+    list.setAttribute('role', 'tablist');
+    list.setAttribute('aria-label', 'Разделы меню');
+    var tabs = panels.map(function (p, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'kc-menu__tabbtn';
+      b.id = 'kcmt-' + n + '-' + i;
+      p.id = p.id || 'kcmp-' + n + '-' + i;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-controls', p.id);
+      b.textContent = p.getAttribute('data-tab');
+      p.setAttribute('role', 'tabpanel');
+      p.setAttribute('aria-labelledby', b.id);
+      p.tabIndex = 0;
+      b.addEventListener('click', function () { show(i, false); });
+      list.appendChild(b);
+      return b;
+    });
+    function show(i, focus) {
+      tabs.forEach(function (b, k) {
+        var on = k === i;
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+        panels[k].hidden = !on;
+      });
+      if (focus) tabs[i].focus();
+      // окно прокручено ниже начала раздела — вернуть к его началу (вкладки прилипают сверху)
+      var box = menu.closest('.modal__box');
+      var top = panels[i].offsetTop - list.offsetHeight - 16;
+      if (box && box.scrollTop > top) box.scrollTop = Math.max(0, top);
+    }
+    list.addEventListener('keydown', function (e) {
+      var i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+      if (j === null) return;
+      e.preventDefault();
+      show((j + tabs.length) % tabs.length, true);
+    });
+    panels[0].parentNode.insertBefore(list, panels[0]);
+    menu.classList.add('has-tabs');
+    show(0, false);
+    // при каждом открытии окна — первая вкладка
+    document.querySelectorAll('[data-open="' + (menu.closest('.modal') || {}).id + '"]').forEach(function (btn) {
+      btn.addEventListener('click', function () { show(0, false); });
+    });
+  });
+})();
