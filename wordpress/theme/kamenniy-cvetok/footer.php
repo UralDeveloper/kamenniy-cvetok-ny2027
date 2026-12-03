@@ -29,6 +29,7 @@ $p1 = kc('phone1'); $p2 = kc('phone2');
     <p><?php kc_e('copyright'); ?></p>
     <p class="ftr__legal"><?php kc_e('legal'); ?></p>
     <?php if (kc('credits_note')) : ?><p class="ftr__credits"><?php kc_e('credits_note'); ?></p><?php endif; ?>
+    <p class="ftr__dev"><a href="https://dolinger-web.ru/" target="_blank" rel="noopener">© <?php echo esc_html(wp_date('Y')); ?> Разработка сайта<img src="<?php echo esc_url(KC_URI . '/assets/img/dolinger-web.svg'); ?>" alt="Dolinger-Web" width="146" height="14" loading="lazy"></a></p>
   </div>
 </footer>
 

@@ -936,3 +936,9 @@ html.tlm-open .tl-widgets-container,html.tlm-open .x-tl-booking-widget-container
 .modal__box:has(.kc-menu)::-webkit-scrollbar-thumb:hover,.modal__box:has(.kc-menu)::-webkit-scrollbar-thumb:active{border-width:3px;background-color:var(--gold-ink)}
 .modal__box:has(.kc-menu)::-webkit-scrollbar-button{display:none;height:0}
 @supports not selector(::-webkit-scrollbar){.modal__box:has(.kc-menu){scrollbar-width:thin;scrollbar-color:var(--gold) transparent}}
+
+/* Копирайт разработчика в подвале: «© Разработка сайта» + логотип Dolinger-Web */
+.ftr__dev a{display:inline-flex;align-items:center;gap:10px;color:rgba(255,255,255,.5);text-decoration:none;transition:color .2s}
+.ftr__dev img{width:auto;height:13px;opacity:.7;transition:opacity .2s}
+.ftr__dev a:hover{color:rgba(255,255,255,.85)}
+.ftr__dev a:hover img{opacity:1}
