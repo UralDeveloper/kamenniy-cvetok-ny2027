@@ -22,6 +22,7 @@ add_action('wp_enqueue_scripts', function () {
 		'booking'   => kc_booking_config(),
 		'analytics' => ['ymId' => kc('ym_id') !== '' ? (int) kc('ym_id') : null, 'debug' => wp_get_environment_type() !== 'production'],
 		'leadUrl'   => esc_url_raw(rest_url('kc/v1/lead')),
+		'lead'      => ['page' => (int) get_queried_object_id(), 'token' => kc_lead_token((int) get_queried_object_id())],
 	];
 	if (kc_is_landing()) {
 		$data['rooms']  = kc_rooms_for_js();

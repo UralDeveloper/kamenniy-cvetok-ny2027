@@ -316,6 +316,7 @@
         data[el.name] = el.type === 'checkbox' ? (el.checked ? 1 : '') : el.value;
       });
       data.page = location.href;
+      if (KC.lead) { data.page_id = KC.lead.page; data.token = KC.lead.token; }
       form.classList.add('is-busy');
       var btnText = form.querySelector('.lead__btn-text'), btnWas = btnText ? btnText.textContent : '';
       if (btnText) btnText.textContent = 'Отправляем…';

@@ -1,7 +1,11 @@
 <?php
 /**
  * Заявки с формы «Забронировать со скидкой»: REST POST /wp-json/kc/v1/lead →
- * запись kc_lead (раздел «Заявки» в админке) + письмо на адрес из настроек.
+ * запись kc_lead (раздел «Заявки» в админке) + письмо.
+ * Куда письмо: «Почта для заявок» у страницы с формой (боковая панель редактора страницы),
+ * если пусто — «Куда присылать заявки с формы» в общих настройках, если и там пусто — почта администратора.
+ * Защита: ловушка-поле, подписанная метка времени формы (не раньше 3 с после загрузки, не старше 7 дней),
+ * проверка Origin, не больше 5 заявок за 10 минут с адреса и 30 в час на весь сайт.
  */
 defined('ABSPATH') || exit;
 
@@ -38,6 +42,17 @@ function kc_lead_receive(WP_REST_Request $r) {
 	// Ловушка для ботов: скрытое поле должно остаться пустым
 	if (!empty($p['website'])) return new WP_REST_Response(['ok' => true], 200);
 
+	// Запрос из браузера с чужого сайта — отказ
+	$origin = (string) $r->get_header('origin');
+	if ($origin !== '' && strcasecmp((string) wp_parse_url($origin, PHP_URL_HOST), (string) wp_parse_url(home_url(), PHP_URL_HOST)) !== 0) {
+		return kc_lead_err('Запрос не с сайта отеля.', '', 403);
+	}
+	// Подписанная метка формы: страница, время загрузки
+	$page_id = (int) ($p['page_id'] ?? 0);
+	$tok = kc_lead_token_check((string) ($p['token'] ?? ''), $page_id);
+	if ($tok === 'fast') return kc_lead_err('Секунду — и отправьте ещё раз.', '', 400);
+	if ($tok !== 'ok') return kc_lead_err('Страница устарела. Обновите её и отправьте заявку ещё раз.', '', 400);
+
 	$name    = sanitize_text_field($p['name'] ?? '');
 	$phone   = sanitize_text_field($p['phone'] ?? '');
 	$digits  = preg_replace('/\D/', '', $phone);
@@ -58,6 +73,10 @@ function kc_lead_receive(WP_REST_Request $r) {
 	$cnt = (int) get_transient($ipkey);
 	if ($cnt >= 5) return kc_lead_err('Слишком много заявок подряд. Позвоните нам, пожалуйста.', '', 429);
 	set_transient($ipkey, $cnt + 1, 10 * MINUTE_IN_SECONDS);
+	// И не больше 30 заявок в час на весь сайт (защита почты от рассылки с разных адресов)
+	$all = (int) get_transient('kc_lead_all');
+	if ($all >= 30) return kc_lead_err('Сейчас форма перегружена. Позвоните нам, пожалуйста.', '', 429);
+	set_transient('kc_lead_all', $all + 1, HOUR_IN_SECONDS);
 
 	$id = wp_insert_post([
 		'post_type'   => 'kc_lead',
@@ -68,19 +87,72 @@ function kc_lead_receive(WP_REST_Request $r) {
 
 	$data = ['name' => $name, 'phone' => $phone, 'tariff' => $tariff, 'guests' => $guests, 'room' => $room, 'comment' => $comment];
 	foreach ($data as $k => $v) update_post_meta($id, 'kc_' . $k, $v);
-	update_post_meta($id, 'kc_page', esc_url_raw(wp_get_referer() ?: ($p['page'] ?? '')));
+	$page_url = $page_id ? get_permalink($page_id) : '';
+	update_post_meta($id, 'kc_page', esc_url_raw($page_url ?: (wp_get_referer() ?: ($p['page'] ?? ''))));
+	update_post_meta($id, 'kc_page_id', $page_id);
 
-	$to = kc('lead_to') ?: get_option('admin_email');
+	$to = kc_lead_recipients($page_id);
+	update_post_meta($id, 'kc_mailto', implode(', ', $to));
 	$body = "Новая заявка на «Новый год 2027»\n\n"
 		. "Имя: {$name}\nТелефон: {$phone}\nТариф: " . KC_TARIFFS[$tariff] . "\nГостей: {$guests}\n"
 		. 'Номер: ' . ($room ?: 'помогите выбрать') . "\n"
 		. ($comment !== '' ? "Комментарий: {$comment}\n" : '')
+		. ($page_url ? "\nСтраница: " . get_the_title($page_id) . ' — ' . $page_url . "\n" : '')
 		. "\nВсе заявки: " . admin_url('edit.php?post_type=kc_lead') . "\n";
 	$sent = wp_mail($to, 'Заявка НГ-2027: ' . $name . ', ' . $phone, $body);
 	update_post_meta($id, 'kc_mailed', $sent ? '1' : '0');
 
 	return new WP_REST_Response(['ok' => true], 200);
 }
+
+/* ---------- Метка формы: «страница|время» с подписью ключом сайта ---------- */
+function kc_lead_token(int $page_id): string {
+	$ts = time();
+	return $ts . '.' . substr(hash_hmac('sha256', $ts . '|' . $page_id, wp_salt('nonce')), 0, 32);
+}
+
+/** ok | fast (отправлено быстрее, чем человек успел бы заполнить) | bad (подделка или старше 7 дней). */
+function kc_lead_token_check(string $token, int $page_id): string {
+	if (!preg_match('/^(\d{9,11})\.([a-f0-9]{32})$/', $token, $m)) return 'bad';
+	$good = substr(hash_hmac('sha256', $m[1] . '|' . $page_id, wp_salt('nonce')), 0, 32);
+	if (!hash_equals($good, $m[2])) return 'bad';
+	$age = time() - (int) $m[1];
+	if ($age < 3) return 'fast';
+	return $age > 7 * DAY_IN_SECONDS ? 'bad' : 'ok';
+}
+
+/* ---------- Куда слать: почта страницы → общая настройка → администратор ---------- */
+function kc_emails_clean($v): string {
+	$out = [];
+	foreach (preg_split('/[\s,;]+/', (string) $v, -1, PREG_SPLIT_NO_EMPTY) as $e) {
+		$e = sanitize_email($e);
+		if ($e && is_email($e)) $out[strtolower($e)] = $e;
+	}
+	return implode(', ', array_slice(array_values($out), 0, 5));
+}
+
+function kc_lead_recipients(int $page_id): array {
+	$own = '';
+	if ($page_id && get_post_status($page_id) === 'publish') $own = kc_emails_clean(get_post_meta($page_id, 'kc_lead_to', true));
+	$list = $own ?: kc_emails_clean(kc('lead_to'));
+	return $list !== '' ? explode(', ', $list) : [get_option('admin_email')];
+}
+
+add_action('add_meta_boxes_page', function () {
+	add_meta_box('kc_lead_to', 'Почта для заявок', function (WP_Post $p) {
+		wp_nonce_field('kc_lead_to_save', 'kc_lead_to_nonce');
+		$fallback = kc_emails_clean(kc('lead_to')) ?: get_option('admin_email');
+		echo '<p><input type="text" name="kc_lead_to" class="widefat" value="' . esc_attr(get_post_meta($p->ID, 'kc_lead_to', true)) . '" placeholder="' . esc_attr($fallback) . '"></p>';
+		echo '<p class="description">Сюда придут заявки с формы на этой странице. Несколько адресов — через запятую. Пусто — общий адрес из настроек: ' . esc_html($fallback) . '.</p>';
+	}, 'page', 'side');
+});
+
+add_action('save_post_page', function (int $id) {
+	if (!isset($_POST['kc_lead_to_nonce']) || !wp_verify_nonce(sanitize_key($_POST['kc_lead_to_nonce']), 'kc_lead_to_save')) return;
+	if ((defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) || wp_is_post_revision($id) || !current_user_can('edit_page', $id)) return;
+	$v = kc_emails_clean(wp_unslash($_POST['kc_lead_to'] ?? ''));
+	$v !== '' ? update_post_meta($id, 'kc_lead_to', $v) : delete_post_meta($id, 'kc_lead_to');
+});
 
 function kc_lead_err(string $msg, string $field = '', int $status = 400): WP_REST_Response {
 	return new WP_REST_Response(['ok' => false, 'message' => $msg, 'field' => $field], $status);
@@ -108,7 +180,8 @@ add_action('add_meta_boxes_kc_lead', function () {
 			'Гостей' => (int) $m('guests'),
 			'Номер' => esc_html($m('room') ?: 'Помогите выбрать'),
 			'Комментарий' => nl2br(esc_html($m('comment'))),
-			'Письмо' => $m('mailed') === '1' ? 'отправлено' : 'не отправилось — проверьте настройки почты',
+			'Страница' => $m('page') ? '<a href="' . esc_url($m('page')) . '" target="_blank">' . esc_html($m('page')) . '</a>' : '—',
+			'Письмо' => ($m('mailed') === '1' ? 'отправлено' : 'не отправилось — проверьте настройки почты') . ($m('mailto') ? ' · ' . esc_html($m('mailto')) : ''),
 			'Получена' => esc_html(get_the_date('j F Y, H:i', $p)),
 		];
 		echo '<table class="form-table"><tbody>';
