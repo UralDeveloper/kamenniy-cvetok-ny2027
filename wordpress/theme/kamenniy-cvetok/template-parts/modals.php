@@ -14,7 +14,7 @@ $p1 = kc('phone1');
     <button class="modal__close" type="button" data-close aria-label="Закрыть"><?php echo kc_icon('close'); ?></button>
     <p class="eyebrow"><img src="<?php echo $mark; ?>" alt="" width="22" height="16"><?php kc_e('menu_eyebrow'); ?></p>
     <h3 class="h3" id="menuTitle"><?php kc_e('menu_title'); ?></h3>
-    <div class="modal__text"><?php echo wp_kses_post(wpautop(kc('menu_text'))); ?></div>
+    <div class="modal__text"><?php echo kc_menu_has() ? kc_menu_html() : wp_kses_post(wpautop(kc('menu_text'))); // меню из «Меню банкета», экранируется внутри ?></div>
     <div class="modal__acts">
       <?php if (kc('menu_pdf')) : ?><a class="btn btn--gold" href="<?php echo esc_url(kc('menu_pdf')); ?>" target="_blank" rel="noopener"><?php echo kc_icon('menu-doc'); ?>Скачать меню (PDF)</a><?php endif; ?>
       <button class="btn btn--pine" type="button" data-close>Понятно</button>

@@ -14,5 +14,6 @@ require KC_DIR . '/inc/setup.php';
 require KC_DIR . '/inc/rooms.php';
 require KC_DIR . '/inc/afisha.php';
 require KC_DIR . '/inc/leads.php';
+require KC_DIR . '/inc/menu.php';
 require KC_DIR . '/inc/native.php';
 require KC_DIR . '/inc/blocks.php';
