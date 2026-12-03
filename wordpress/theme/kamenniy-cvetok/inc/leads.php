@@ -9,7 +9,7 @@
  */
 defined('ABSPATH') || exit;
 
-const KC_TARIFFS = ['banquet' => 'С банкетом, −10%', 'base' => 'Без банкета'];
+const KC_TARIFFS = ['banquet' => 'Тариф «Новогодняя ночь»', 'base' => 'Тариф «Новогодний»'];
 
 add_action('init', function () {
 	register_post_type('kc_lead', [

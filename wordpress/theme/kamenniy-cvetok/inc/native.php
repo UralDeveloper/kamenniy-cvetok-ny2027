@@ -253,7 +253,7 @@ function kcs_tariffs(): array {
 	$tariff = function (int $n) use ($list): array {
 		$btn = $n === 1
 			? [kc('t1_btn'), '#lead:banquet', 'is-style-gold btn--block ico-end-arrow goal-ny_book_tariff_banquet']
-			: [kc('t2_btn'), '#book:base', 'is-style-pine btn--block ico-end-arrow goal-ny_book_tariff_base'];
+			: [kc('t2_btn'), '#lead:base', 'is-style-pine btn--block ico-end-arrow goal-ny_book_tariff_base'];
 		$note = $n === 1 && kc('t1_note') !== '' ? kc('t1_note') : '&nbsp;';
 		return kcb_g([
 			kcb_g([
